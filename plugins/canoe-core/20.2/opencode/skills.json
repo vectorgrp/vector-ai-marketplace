@@ -1,0 +1,74 @@
+{
+  "can-error-analysis": {
+    "name": "can-error-analysis",
+    "description": "Root-cause analysis of CAN error frames (TxErr/RxErr) from the CANoe Protocol Monitor. Use for missampling, sample-point/bit-timing issues, or cross-network error correlation. Explains how to correctly interpret error position and BRS/ESI/DLC flag validity."
+  },
+  "canoe-capl-coding": {
+    "name": "canoe-capl-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL for Vector CANoe/CANalyzer, including .can/.cin files, event procedures, timers, messages, system variables, diagnostics, test modules and test units, simulation nodes, vCDL distributed objects, EthernetPacket logic, CAPL compile/runtime errors, signal access with $-notation, or CAN/LIN/FlexRay/Ethernet bus simulation. Do not use for generic C/C++ unless the task is specifically CAPL."
+  },
+  "canoe-config-summary": {
+    "name": "canoe-config-summary",
+    "description": "Generates a structured overview of the currently open CANoe configuration. Use this skill whenever the user asks for an overview/summary.\n"
+  },
+  "canoe-csharp-coding": {
+    "name": "canoe-csharp-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring C# .NET programs for Vector CANoe, including application models, simulation nodes, test modules, test units, snippets, event procedures, timers, signals, system variables, distributed objects, wait points, and .NET API usage. Do not use for generic C# unless the task is specifically targeting the CANoe .NET API."
+  },
+  "canoe-discovery": {
+    "name": "canoe-discovery",
+    "description": "Onboarding for a loaded CANoe configuration. Inventories the available agents, skills, and MCP tools, reads the config, and proposes concrete workflows to run and questions to ask. Use when the user asks what they can do with the config, wants to get started, or asks where to begin.\n"
+  },
+  "canoe-loggingfile": {
+    "name": "canoe-loggingfile",
+    "description": "Inspect, discover, and analyze CANoe logging file contents (BLF/MF4/ASC/PCAP/PCAPNG/GLX/TTL/CLF/KME/VSB): metadata, databases, message-/signal-inventory, top messages/channels, values/patterns, and traffic/anomaly summaries. Use whenever the user asks anything about what a logging file contains. Delegates conversion/filtering/time-slicing to canoe-loggingfile-conversion."
+  },
+  "canoe-loggingfile-conversion": {
+    "name": "canoe-loggingfile-conversion",
+    "description": "Run CANoe logging file conversions. Input formats: ASC, BLF, MF4, PCAP, PCAPNG, GLX, TTL, CLF, KME, VSB (frame-based or frame parts of mixed files). Output formats: ASC, BLF, CSV, MAT, MF4, MDF, PCAP, PCAPNG, SIG. Supports n->n or n->1 workflows with optional filters and time settings; all outputs in an n->n run must use the same file format."
+  },
+  "canoe-panels": {
+    "name": "canoe-panels",
+    "description": "Extract information to panels within a loaded configuration. Use this skill whenever the user asks something panel related."
+  },
+  "canoe-python-coding": {
+    "name": "canoe-python-coding",
+    "description": "Skill describing the CANoe Python API for interacting with CANoe through Python scripts, including simulating behaviour through application models and writing test cases."
+  },
+  "canoe-simulation-setup": {
+    "name": "canoe-simulation-setup",
+    "description": "Set up and maintain CANoe simulation configurations. Use when adding or wiring networks, databases, nodes, gateways, node layers, or starting validation for a CANoe config."
+  },
+  "canoe-symbol-lookup": {
+    "name": "canoe-symbol-lookup",
+    "description": "Use this skill to search and look up FunctionBus data-model symbols in CANoe — namespaces, interfaces, distributed objects (DOs), DO members, struct members, data types, encodings, and system variables — via the CANoe MCP server, and to resolve each symbol's member path, i.e., its canonical fully qualified name, plus the metadata (member direction, encodings, data types) needed to use it. Use it BEFORE writing any code that references a distributed object, its members, or a system variable — never invent a symbol path. Not for network signals (DBC/LDF/ARXML/FIBEX) — those are separate CANoe symbol categories outside the FunctionBus data model."
+  },
+  "canoe-testreport-analysis": {
+    "name": "canoe-testreport-analysis",
+    "description": "Use when: analyzing CANoe test reports (.vtestreport files), finding failing, erroneous or inconclusive tests, investigating test failures, adding comments or reassessing verdicts, navigating the test tree hierarchy, searching for activities or steps within test cases, summarizing test results."
+  },
+  "canoe-tests": {
+    "name": "canoe-tests",
+    "description": "Manage and run CANoe Test configurations via the vector-canoe MCP server. Use this skill whenever the user wants to work with the Test node: create or remove a test configuration, add or remove test units, compile test units (incremental/clean, sequential/parallel), or start/stop test execution. Trigger it even when the user only says things like \"run my tests\", \"compile the test units\", \"add this .vtestunit\", or \"start the test configuration\" without naming the Test node explicitly."
+  },
+  "canoe-trace-filtering": {
+    "name": "canoe-trace-filtering",
+    "description": "Skill for configuring the filters of Trace windows in CANoe through the CANoe MCP Server. Always read this skill before editing filters. Do not mistake with Protocol Monitor, which offers high level overview of communication for specific protocols."
+  },
+  "canoe-trace-marker": {
+    "name": "canoe-trace-marker",
+    "description": "Skill for setting markers in CANoe Trace windows. Markers mark a certain point in time globally across different analysis windows such as the Trace windows and Graphs."
+  },
+  "canoe-vcdl-coding": {
+    "name": "canoe-vcdl-coding",
+    "description": "Use this skill when writing, reviewing, editing, importing, or validating vCDL (Vector Communication Description Language) files for Vector CANoe — .vcdl/.vCDL files that define namespaces, interfaces, distributed objects, data types (structs, enums, typedefs, arrays/lists, unions), constants, interface members (data/event/field/method with provided/consumed/internal direction), attributes and bindings, encodings (linear and textual), system variables, and the preprocessor, plus importing them as CANoe data sources. Do NOT use for accessing vCDL symbols from CAPL, C#, Python, or other consumer-side CANoe code — use the appropriate coding skills for runtime access."
+  },
+  "rtps-filter-syntax": {
+    "name": "rtps-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for RTPS via CreateFilter. Use when building or validating RTPS filters (Name/Participant/Topic properties, OR/AND combinators) to avoid silent failures or wrong results."
+  },
+  "someip-filter-syntax": {
+    "name": "someip-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for SOME/IP via CreateFilter. Use when building or validating SOME/IP filters (Service/Event IDs, Consumer/Provider Nodes, OR/AND combinators) to avoid silent failures or wrong results."
+  }
+}

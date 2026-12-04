@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-20.2-core",
+  "version": "1.0.4",
+  "description": "OpenCode plugin for working with CANoe: registers the CANoe skills and MCP servers and installs the CANoe agents.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

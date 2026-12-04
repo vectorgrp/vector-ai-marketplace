@@ -1,0 +1,22 @@
+{
+  "openscenario-generation": {
+    "name": "openscenario-generation",
+    "description": "Writes and edits OpenSCENARIO (.xosc) files for DYNA4 - the traffic participants, their maneuvers and the Ego's initial state and route - within DYNA4's supported subset of the schema. Use when the user wants to create, change or read an OpenSCENARIO file. For a new or changed scenario that is also wired, run and verified, use it via the `dyna4-scenario-generation` agent."
+  },
+  "road-network-query": {
+    "name": "road-network-query",
+    "description": "Chooses and queries the OpenDRIVE road network of a DYNA4 scenario through the DYNA4 and vSceneCreator MCP servers, for OpenSCENARIO files and Scenario Scripts alike."
+  },
+  "scenario-script-generation": {
+    "name": "scenario-script-generation",
+    "description": "Writes and edits Python Scenario Scripts for DYNA4 - driver- and vehicle-level inputs of the Ego, test procedures, ADAS activation and fault injection. Use when the user wants to create, change or read a Scenario Script. For a new or changed scenario that is also wired, run and verified, use it via the `dyna4-scenario-generation` agent."
+  },
+  "scenario-setup": {
+    "name": "scenario-setup",
+    "description": "Wires OpenSCENARIO files and Scenario Scripts into a DYNA4 scenario - creates or activates the scenario, assigns its parameter files and sets its scenario parameters. Use once the scenario's files exist, before checking and running it, usually via the `dyna4-scenario-generation` agent."
+  },
+  "simulation-verification": {
+    "name": "simulation-verification",
+    "description": "Runs DYNA4 scenarios and analyses their results - traced signals, runtime events, signal values and entity states. Use to verify a scenario against its requirements or to answer questions about a simulation run."
+  }
+}

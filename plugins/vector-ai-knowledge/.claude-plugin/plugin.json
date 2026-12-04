@@ -1,0 +1,9 @@
+{
+  "name": "vector-ai-knowledge",
+  "description": "Vector AI Knowledge Server: MCP server providing access to the Vector documentation, for reuse by other plugins.",
+  "version": "2.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

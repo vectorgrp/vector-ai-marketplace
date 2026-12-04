@@ -1,0 +1,15 @@
+{
+  "name": "dyna4-11",
+  "description": "Plugin to connect with the DYNA4 MCP Server and the vSceneCreator MCP Server, with an agent and skills for generating, running and verifying DYNA4 scenarios.",
+  "version": "2.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ],
+  "agents": [
+    "./agents/dyna4-scenario-generation.md"
+  ]
+}

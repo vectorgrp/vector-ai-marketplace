@@ -1,0 +1,15 @@
+{
+  "name": "canoe-20.2-core",
+  "description": "Plugin to connect with the CANoe MCP Server, the CANoe documentation and various skills for working with them.",
+  "version": "1.0.4",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "agents": [
+    "./agents/canoe-coding.md",
+    "./agents/canoe-config.md",
+    "./agents/canoe-discovery.md",
+    "./agents/canoe-protocolmonitor-analyzer.md"
+  ]
+}

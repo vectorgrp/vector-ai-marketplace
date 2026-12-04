@@ -1,0 +1,23 @@
+{
+  "name": "vector-ai-marketplace",
+  "owner": {
+    "name": "Vector Informatik GmbH"
+  },
+  "plugins": [
+    {
+      "name": "canoe-20.2-core",
+      "description": "AI Plugin for working with CANoe 20 SP2. Coding, Testing, Analysis and more.",
+      "source": "./plugins/canoe-core/20.2"
+    },
+    {
+      "name": "dyna4-11",
+      "description": "AI plugin for working with DYNA4 11. Scenario generation with OpenSCENARIO files and Scenario Scripts, simulation and result verification.",
+      "source": "./plugins/dyna4/11"
+    },
+    {
+      "name": "vector-ai-knowledge",
+      "description": "Vector AI Knowledge Server: MCP server with the Vector documentation, used by the other plugins.",
+      "source": "./plugins/vector-ai-knowledge"
+    }
+  ]
+}

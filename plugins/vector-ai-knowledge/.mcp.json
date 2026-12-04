@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vector-ai-knowledge": {
+      "type": "http",
+      "url": "https://teamservices.vector.com/canoe-documentation/mcp"
+    }
+  }
+}

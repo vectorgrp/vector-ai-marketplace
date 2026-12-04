@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "vector-dyna4": {
+      "type": "http",
+      "url": "http://127.0.0.1:4319/mcp"
+    },
+    "vector-vscenecreator": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:vSceneCreator_InstallDir 'McpServer\\vSceneCreatorMcp.exe')"
+      ]
+    }
+  }
+}

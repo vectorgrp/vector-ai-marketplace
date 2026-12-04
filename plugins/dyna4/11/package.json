@@ -1,0 +1,10 @@
+{
+  "name": "opencode-dyna4-11",
+  "version": "2.0.0",
+  "description": "Plugin to connect with the DYNA4 MCP Server and the vSceneCreator MCP Server, with an agent and skills for generating, running and verifying DYNA4 scenarios.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}
