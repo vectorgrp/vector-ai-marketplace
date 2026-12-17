@@ -1,0 +1,6 @@
+{
+  "casl-canape": {
+    "name": "casl-canape",
+    "description": "Write, compile and run CASL scripts in CANape through the CANape MCP server (script_check, script_create, script_start, script_state, writewindow_read), and write CASL project functions for virtual signals, measurement functions and Data Mining methods. Use when automating CANape with CASL, checking CASL code before it runs, or looking up a CASL built-in, its signature or its restrictions."
+  }
+}

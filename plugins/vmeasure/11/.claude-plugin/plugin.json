@@ -1,0 +1,9 @@
+{
+  "name": "vmeasure-11",
+  "description": "Plugin to connect with the vMeasure MCP server and a skill for writing, checking and running CASL scripts in vMeasure.",
+  "version": "1.0.1",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

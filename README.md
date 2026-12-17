@@ -33,6 +33,9 @@ Choose the plugin that matches your product version and platform. Each link list
 | --- | --- | --- |
 | `canoe-core` | [`canoe-20.2-core`](plugins/canoe-core/20.2) | Set up CANoe configurations, turn requirements into tests, and analyze traces and test results. |
 | `dyna4` | [`dyna4-11`](plugins/dyna4/11) | Generate DYNA4 scenarios with OpenSCENARIO files and Scenario Scripts, run them and verify the results. |
+| `canape` | [`canape-25`](plugins/canape/25) | Write, check and run CASL scripts in CANape, and write project functions. |
+| `vsignalyzer` | [`vsignalyzer-25`](plugins/vsignalyzer/25) | Write, check and run CASL scripts in vSignalyzer. |
+| `vmeasure` | [`vmeasure-11`](plugins/vmeasure/11) | Write, check and run CASL scripts in vMeasure. |
 | `vector-ai-knowledge` | [`vector-ai-knowledge`](plugins/vector-ai-knowledge) | Look up Vector product documentation from your AI tool. |
 
 ## Key Terms
@@ -92,6 +95,8 @@ select `dyna4-11`. For another plugin, use its name from the
 **Start your Vector tool before the AI tool.** Most Vector tools have their MCP server built in, so it is only available while the tool is running. If you start the AI tool first, it may not connect right away, and you may have to reconnect the MCP server or restart the AI tool.
 
 Then use the test prompts on the page of your plugin: [CANoe 20 SP2](plugins/canoe-core/20.2/README.md#test-it), [DYNA4](plugins/dyna4/11/README.md#test-it) or [Vector AI Knowledge Server](plugins/vector-ai-knowledge/README.md#test-it).
+
+For CANape, vSignalyzer and vMeasure, the test prompts are on their pages: [CANape 25](plugins/canape/25/README.md#test-it), [vSignalyzer 25](plugins/vsignalyzer/25/README.md#test-it) or [vMeasure 11](plugins/vmeasure/11/README.md#test-it).
 
 #### Troubleshooting
 

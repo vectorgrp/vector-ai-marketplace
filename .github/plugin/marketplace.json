@@ -15,6 +15,21 @@
       "source": "./plugins/dyna4/11"
     },
     {
+      "name": "canape-25",
+      "description": "AI plugin for working with CANape 25. Write, check and run CASL scripts, and write project functions.",
+      "source": "./plugins/canape/25"
+    },
+    {
+      "name": "vsignalyzer-25",
+      "description": "AI plugin for working with vSignalyzer 25. Write, check and run CASL scripts.",
+      "source": "./plugins/vsignalyzer/25"
+    },
+    {
+      "name": "vmeasure-11",
+      "description": "AI plugin for working with vMeasure 11. Write, check and run CASL scripts.",
+      "source": "./plugins/vmeasure/11"
+    },
+    {
       "name": "vector-ai-knowledge",
       "description": "Vector AI Knowledge Server: MCP server with the Vector documentation, used by the other plugins.",
       "source": "./plugins/vector-ai-knowledge"

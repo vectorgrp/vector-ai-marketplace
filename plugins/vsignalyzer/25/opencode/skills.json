@@ -1,0 +1,6 @@
+{
+  "casl-vsignalyzer": {
+    "name": "casl-vsignalyzer",
+    "description": "Write, check and run CASL scripts in vSignalyzer through its MCP server (script_check, script_create, script_start, script_state, writewindow_read). Use when an agent connected to vSignalyzer is asked to evaluate measurement files offline with a script, automate vSignalyzer with CASL, or explain why a CASL built-in fails there. vSignalyzer has no measurement, no devices, no online access and no calibration; this skill says which built-ins are available, which refuse at run time, and how to get a script's output back."
+  }
+}

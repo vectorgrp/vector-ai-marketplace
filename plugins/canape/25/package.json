@@ -1,0 +1,11 @@
+{
+  "name": "opencode-canape-25",
+  "version": "1.0.1",
+  "description": "OpenCode plugin for working with CANape: registers the CASL skill and the CANape MCP server.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

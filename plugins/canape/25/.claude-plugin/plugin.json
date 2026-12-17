@@ -1,0 +1,9 @@
+{
+  "name": "canape-25",
+  "description": "Plugin to connect with the CANape MCP server and a skill for writing, checking and running CASL scripts in CANape.",
+  "version": "1.0.1",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

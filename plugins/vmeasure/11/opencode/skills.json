@@ -1,0 +1,6 @@
+{
+  "casl-vmeasure": {
+    "name": "casl-vmeasure",
+    "description": "Write, compile and run CASL scripts in vMeasure through the vMeasure MCP server's script tools (script_check, script_create, script_start, script_state, writewindow_read). Use when automating vMeasure measurements with CASL, checking CASL code before it runs, or looking up a CASL built-in that vMeasure offers, its signature or its restrictions."
+  }
+}

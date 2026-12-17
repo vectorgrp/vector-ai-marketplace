@@ -1,0 +1,9 @@
+{
+  "name": "vsignalyzer-25",
+  "description": "Plugin to connect with the vSignalyzer MCP server and a skill for writing, checking and running CASL scripts in vSignalyzer.",
+  "version": "1.0.1",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}
