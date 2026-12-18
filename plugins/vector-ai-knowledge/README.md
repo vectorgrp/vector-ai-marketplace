@@ -36,6 +36,7 @@ For the steps in detail and for other AI tools, see [Setting Up the Marketplace]
 On first use, your AI tool opens the Vector ID login in the browser. Sign in there and return to your AI tool. Some tools need a command for it:
 
 - **Claude Code:** run `/mcp`, select `vector-ai-knowledge` and authenticate.
+- **GitHub Copilot in VS Code:** signing in currently fails with the Copilot harness. Use the Local harness, see [Known issues](../../README.md#known-issues) in the Copilot installation guide.
 
 ## Test it
 
@@ -50,6 +51,7 @@ Continue with the plugin for your Vector tool: test it and follow the *Next step
 | Problem | What to try |
 | --- | --- |
 | Documentation lookups fail | Check your internet connection and any firewall or proxy. In China, use the China version of the offline package instead. Additionally, make sure you are signed in with your Vector ID (in Claude Code via `/mcp`). |
+| Signing in fails in VS Code with the Copilot harness | This is a known issue. See [Known issues](../../README.md#known-issues) in the Copilot installation guide for the workarounds. |
 | Documentation lookups fail behind a company proxy | In VS Code and Claude Code, the AI tool's own proxy settings apply. |
 
 For problems that are not specific to the Vector AI Knowledge Server, see [Troubleshooting](../../README.md#troubleshooting) in Setting Up the Marketplace.

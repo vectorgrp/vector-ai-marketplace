@@ -1,0 +1,10 @@
+{
+  "configure-vector-devices": {
+    "name": "configure-vector-devices",
+    "description": "Read and change the settings of the Vector devices (VN, VX, VT, ...) connected to this PC. Also isolates the Windows network adapter of an XL NIC. Assigns device channels to the Application Channels of applications such as CANoe, CANalyzer or CANape. Tells which devices are connected and how they are set up. Not for product questions such as which device models support a bus or feature."
+  },
+  "connect-vector-network-devices": {
+    "name": "connect-vector-network-devices",
+    "description": "Find Vector network devices (VN, VX, ...). Connect, disconnect and adapt IP addresses. Not for settings of devices or network adapters."
+  }
+}

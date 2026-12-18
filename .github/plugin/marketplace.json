@@ -15,6 +15,11 @@
       "source": "./plugins/dyna4/11"
     },
     {
+      "name": "vector-hardware-manager-26.41",
+      "description": "AI plugin for working with the Vector Hardware Manager. Application Channels, device settings and network device connections.",
+      "source": "./plugins/vector-hardware-manager/26.41"
+    },
+    {
       "name": "canape-25",
       "description": "AI plugin for working with CANape 25. Write, check and run CASL scripts, and write project functions.",
       "source": "./plugins/canape/25"

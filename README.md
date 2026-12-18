@@ -36,6 +36,7 @@ Choose the plugin that matches your product version and platform. Each link list
 | `canape` | [`canape-25`](plugins/canape/25) | Write, check and run CASL scripts in CANape, and write project functions. |
 | `vsignalyzer` | [`vsignalyzer-25`](plugins/vsignalyzer/25) | Write, check and run CASL scripts in vSignalyzer. |
 | `vmeasure` | [`vmeasure-11`](plugins/vmeasure/11) | Write, check and run CASL scripts in vMeasure. |
+| `vector-hardware-manager` | [`vector-hardware-manager-26.41`](plugins/vector-hardware-manager/26.41) | Set up the Vector devices connected to your computer: device settings, Application Channels and network device connections. |
 | `vector-ai-knowledge` | [`vector-ai-knowledge`](plugins/vector-ai-knowledge) | Look up Vector product documentation from your AI tool. |
 
 ## Key Terms
@@ -86,15 +87,14 @@ This page describes how to install plugins from the Vector AI Marketplace on Git
 
 Open the page of the tool you chose [above](#choose-your-ai-tool) and follow it: add the marketplace once, then install the plugins listed on the page of your plugin, including their dependencies. Then [test it](#test-it).
 
-The tool pages use `canoe-20.2-core` for CANoe 20 SP2 as an example. For DYNA4 11,
-select `dyna4-11`. For another plugin, use its name from the
+The tool pages use `canoe-20.2-core` for CANoe 20 SP2 as an example. For another plugin, use its name from the
 [plugin table](#plugins).
 
 #### Test it
 
 **Start your Vector tool before the AI tool.** Most Vector tools have their MCP server built in, so it is only available while the tool is running. If you start the AI tool first, it may not connect right away, and you may have to reconnect the MCP server or restart the AI tool.
 
-Then use the test prompts on the page of your plugin: [CANoe 20 SP2](plugins/canoe-core/20.2/README.md#test-it), [DYNA4](plugins/dyna4/11/README.md#test-it) or [Vector AI Knowledge Server](plugins/vector-ai-knowledge/README.md#test-it).
+Then use the test prompts on the page of your plugin: [CANoe 20 SP2](plugins/canoe-core/20.2/README.md#test-it), [DYNA4](plugins/dyna4/11/README.md#test-it), [Vector Hardware Manager](plugins/vector-hardware-manager/26.41/README.md#test-it) or [Vector AI Knowledge Server](plugins/vector-ai-knowledge/README.md#test-it).
 
 For CANape, vSignalyzer and vMeasure, the test prompts are on their pages: [CANape 25](plugins/canape/25/README.md#test-it), [vSignalyzer 25](plugins/vsignalyzer/25/README.md#test-it) or [vMeasure 11](plugins/vmeasure/11/README.md#test-it).
 
@@ -126,7 +126,7 @@ Use this with VS Code and a GitHub Copilot subscription or your own model provid
 >
 > VS Code is replacing the Local harness of GitHub Copilot with the Copilot harness and will remove the Local harness in February 2027 (see [Move from the Local to the Copilot harness](https://code.visualstudio.com/docs/agents/run/move-to-copilot)). The change affects how agents and customizations behave.
 >
-> **We recommend staying with the Local harness for now**: in the Chat view, select `New Chat` (+), open the `Session Target` picker in the chat input and select `Local`. The Local harness isn't available in the Agents window.
+> **We strongly recommend staying with the Local harness for now**: in the Chat view, select `New Chat` (+), open the `Session Target` picker in the chat input and select `Local`. The Local harness isn't available in the Agents window. Each new chat session starts with the Copilot harness again, so if you run into installation problems, check the `Session Target` and switch it back to `Local` manually.
 >
 > <img src="docs/assets/images/vscode_local_harness.png" alt="VS Code Session Target Local" width="35%">
 
@@ -134,10 +134,13 @@ Use this with VS Code and a GitHub Copilot subscription or your own model provid
 
 - [Check the requirements](#check-the-requirements).
 - Install [VS Code](https://code.visualstudio.com) and sign in to GitHub Copilot in it, or configure your own model provider (bring your own key).
+- Check which harness your chat session uses (see the warning above). Some steps differ between the Local and the Copilot harness.
 
 #### Installation
 
-Installing a Copilot agent plugin registers its skills and agents and configures its MCP servers.
+Installing a Copilot agent plugin registers its skills and agents and configures its MCP servers. The steps depend on the harness of your chat session (see the warning above).
+
+##### With the Local harness
 
 1. Open the Agent Customizations editor: select `Open Customizations` in the title bar of the Chat view, or press `Ctrl + Shift + P`, type `Chat: Open Customizations` and press `Enter`.
 2. Select `Browse`, then `Add Customization` and `Add Marketplace`. Enter the marketplace:
@@ -158,7 +161,7 @@ Installing a Copilot agent plugin registers its skills and agents and configures
 
     <br><small><em>The screenshot shows CANoe. For other plugins, the names differ.</em></small>
 
-> **Note:** Copilot does not install a plugin's dependencies, so install them yourself in the same way. The page of your plugin lists them. For example, most plugins need `vector-ai-knowledge` for documentation lookups.
+> **Note:** Please be aware that VS Code does not install a plugin's dependencies, so install them yourself in the same way. The page of your plugin lists them. For example, most plugins need `vector-ai-knowledge` for documentation lookups.
 
 > **Adding the marketplace in the settings instead**
 >
@@ -172,9 +175,17 @@ Installing a Copilot agent plugin registers its skills and agents and configures
 >
 > If the file already contains this setting, add the line to the existing list. Keep the commas between entries.
 
+##### With the Copilot harness
+
+1. Follow steps 1 to 3 of [With the Local harness](#with-the-local-harness) above. With the Copilot harness, `Add Marketplace` in VS Code accepts the GitHub marketplace as well.
+2. Install the dependencies of your plugin in the same way.
+3. Continue with [Check](#check).
+
+> **Note:** Signing in to the `vector-ai-knowledge` MCP server currently fails with the Copilot harness. See [Known issues](#known-issues) for the workaround.
+
 #### Check
 
-Open the Agent Customizations editor as in step 1 and select `Plugins`. Your plugin should be listed and enabled. Its skills, agents and MCP servers are listed under `Skills`, `Agents` and `MCP Servers`, marked with the name of the plugin. For example, the skills:
+Open the Agent Customizations editor (press `Ctrl + Shift + P` and run `Chat: Open Customizations`) and select `Plugins`. Your plugin should be listed and enabled. Its skills, agents and MCP servers are listed under `Skills`, `Agents` and `MCP Servers`, marked with the name of the plugin. For example, the skills:
 
 <img src="docs/assets/images/vscode_skills.png" alt="VS Code Skills" width="70%">
 <br><small><em>The screenshot shows CANoe. For other plugins, the names differ.</em></small>
@@ -188,6 +199,12 @@ Select `Check for and Apply Updates` on the `Plugins` page of the Agent Customiz
 #### Switching from the offline package
 
 If you installed the plugins from the offline package, uninstall them on the `Plugins` page of the Agent Customizations editor and remove the `file:///...` marketplace of the package with `Manage Marketplaces` in the Agent Customizations editor (or from `chat.plugins.marketplaces` in your settings). Then install them from GitHub as described above.
+
+#### Known issues
+
+| Problem | What to try |
+| --- | --- |
+| Signing in to the `vector-ai-knowledge` MCP server fails with the Copilot harness | The plugin signs in to its MCP server with OAuth, which currently fails with the Copilot harness. The Local harness isn't affected. **Use the Local harness** (recommended, see the warning at the top of this page): in the Chat view, select `New Chat` (+), open the `Session Target` picker and select `Local`. The sign-in then works as usual. **Or sign in with the Local harness, then switch:** start a `Local` session as above, sign in to the `vector-ai-knowledge` MCP server when VS Code asks you to, and switch the `Session Target` back to the Copilot harness. To confirm, send *"Tell me about timers in CAPL"* in the Copilot session: the chat should show a tool call to the `vector-ai-knowledge` MCP server before the answer, and VS Code shouldn't ask you to sign in again. If the sign-in fails again, for example after restarting VS Code or when the sign-in expires, repeat these steps. Tested with VS Code 1.148. |
 
 </details>
 
@@ -319,7 +336,7 @@ Remove the plugin with the same specifier you installed it with (`opencode plugi
 opencode plugin remove 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/canoe-core/20.2'
 ```
 
-Remove it first: as long as the plugin is registered, it copies its agents again when OpenCode starts. The copied agents stay behind: delete the copied agent files and the `.<plugin>-agents.json` files from the `agents` folder if you no longer need them. Also delete them before you go back to an older version of a plugin: the older version keeps the agents of the newer one.
+Remove it first: as long as the plugin is registered, it copies its agents again when OpenCode starts. The copied agents stay behind: delete the copied agent files and the `.<plugin>-agents.json` files from the `agents` folder if you no longer need them. Also delete them before you go back to an older version of a plugin: the older version keeps the agents of the newer one. For the same reason, with two versions of a plugin installed side by side, both use the agents of the newer version.
 
 #### Switching from the offline package
 

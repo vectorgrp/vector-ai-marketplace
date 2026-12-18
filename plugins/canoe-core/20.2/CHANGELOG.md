@@ -1,5 +1,9 @@
 # canoe-20.2-core release notes
 
+**1.0.5**
+
+- No functional changes
+
 **1.0.4**
 
 - No functional changes

@@ -35,9 +35,10 @@ Load these when the case arises:
 - `OverrideControllerValueAction` supports `SteeringWheel` only.
 - `ObjectController` properties do not affect the Ego, whose behavior comes from the Vehicle Control component; its driver characteristics belong in a Scenario Script.
 - `DistanceCondition` with `coordinateSystem="lane"` falls back to `road`.
-- Positions must lie on the road, which schema validation does not check:
+- Positions of entities `Vehicle` and `Pedestrian` must lie within the road network, which schema validation does not check:
+  - Road network: all OpenDRIVE lanes of any type plus the border lanes of the Scenario Engine's `additional_border_lane_width`; a point exactly on the outer edge is outside.
   - Every initial position resolves to a non-negative `s` on the entity's route. Place the Ego far enough along its route for entities placed behind it with a negative `ds`.
-  - Every trajectory keeps the entity's whole body inside the road definition.
+  - Only `MiscObject`: may be placed and move outside the road network, e.g. with a large `LanePosition` `offset`, a large `RoadPosition` `t` or a `WorldPosition`.
 
 ## Conventions
 

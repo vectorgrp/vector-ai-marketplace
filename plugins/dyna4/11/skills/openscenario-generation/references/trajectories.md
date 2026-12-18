@@ -3,7 +3,10 @@
 - Use `ClothoidSpline` or `Nurbs`; `Polyline` and `Clothoid` only when asked.
 - Positive `ClothoidSpline` curvature is to the left. Without `PositionStart`, the spline starts at the current pose.
 - Store the scenario's trajectories and routes in a Catalog and reference them.
-- The entity's whole body stays inside the road definition.
+- Road network: all OpenDRIVE lanes of any type plus the border lanes of the Scenario Engine's `additional_border_lane_width`; a point exactly on the outer edge is outside.
+  - Ego: its whole bounding box stays inside the road network.
+  - Other `Vehicle` and `Pedestrian` entities: only the reference point must stay inside the road network along the entire trajectory. They are mapped to the road network, also with `WorldPosition`.
+  - Only `MiscObject`: may start and move outside the road network, e.g. with a large `LanePosition` `offset`, a large `RoadPosition` `t` or a `WorldPosition`.
 
 ## `dyna4_tools.ai.clothoid_planner`
 

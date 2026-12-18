@@ -88,23 +88,26 @@ function parseId(pluginId) {
 const ours = parseId(id)
 
 /**
- * Whether another plugin id is an older version of this plugin: the same plugin with a lower version, or
- * without a version while this one has one (the 20.2 zip's canoe-core for canoe-21-core). Only those are taken
- * over, so two versions installed side by side (canoe-21-core and canoe-22-core) leave each other's files alone.
+ * How another plugin id relates to this plugin: "older" for the same plugin with a lower version, or without a
+ * version while this one has one (the 20.2 zip's canoe-core for canoe-21-core); "newer" for the same plugin with
+ * a higher version; null otherwise. Older versions are taken over whether or not they are still installed, so
+ * with two versions side by side (canoe-21-core and canoe-22-core) the newer one's agents are used, and the
+ * older one leaves them alone, with a note once per agent on how to get its own back once the newer one is gone.
  * Only the staging marketplace gives ids a version. build_package.py names the package opencode-<plugin>, so a
  * build of this repo has a plain id (canoe-core) and takes over nothing: it updates the agents of an earlier
  * plain build through the manifest they share, but keeps those of a versioned one (canoe-20.2-core).
  * @param {string} otherId
+ * @returns {"older" | "newer" | null}
  */
-function isOlderVersion(otherId) {
+function compareVersion(otherId) {
   const other = parseId(otherId)
-  if (other.plugin !== ours.plugin || !ours.version) return false
-  if (!other.version) return true
+  if (other.plugin !== ours.plugin || !ours.version) return null
+  if (!other.version) return "older"
   for (let i = 0; i < Math.max(ours.version.length, other.version.length); i++) {
     const diff = (other.version[i] ?? 0) - (ours.version[i] ?? 0)
-    if (diff) return diff < 0
+    if (diff) return diff < 0 ? "older" : "newer"
   }
-  return false
+  return null
 }
 
 /** @param {string | Buffer} data */
@@ -181,10 +184,10 @@ function loadAgents() {
 /**
  * The manifests of all plugins in dest, ours included, plugin id -> parsed content. Unreadable ones are left out.
  * @param {string} dest
- * @returns {Record<string, { files: Record<string, string> }>}
+ * @returns {Record<string, { files: Record<string, string>, deferred?: Record<string, string> }>}
  */
 function readManifests(dest) {
-  /** @type {Record<string, { files: Record<string, string> }>} */
+  /** @type {Record<string, { files: Record<string, string>, deferred?: Record<string, string> }>} */
   const manifests = {}
   for (const name of readdirSync(dest)) {
     const pluginId = name.match(MANIFEST_PATTERN)?.[1]
@@ -207,7 +210,12 @@ function syncAgents() {
   const manifestPath = join(dest, MANIFEST)
   const { [id]: own, ...others } = readManifests(dest)
   const installed = own?.files ?? {}
-  const olderIds = Object.keys(others).filter(isOlderVersion)
+  // Agents a newer version owns, name -> that version's id, so the note about them is shown only once.
+  /** @type {Record<string, string>} */
+  const deferred = own?.deferred && typeof own.deferred === "object" ? own.deferred : {}
+  /** @type {Record<string, string>} */
+  const nextDeferred = {}
+  const olderIds = Object.keys(others).filter((other) => compareVersion(other) === "older")
   /** @type {Set<string>} */
   const changedOthers = new Set()
 
@@ -218,10 +226,26 @@ function syncAgents() {
     const hash = sha256(content)
     const target = join(dest, name)
     const current = existsSync(target) ? sha256(readFileSync(target)) : undefined
+    // The plugins whose manifest records the file as it is now.
+    const owners =
+      current === undefined ? [] : Object.keys(others).filter((other) => others[other].files[name] === current)
+    // A newer version of this plugin owns it: that one's agents are used, as intended. It is neither replaced nor
+    // recorded, also if it has our content or an older version records it too, so the newer one alone owns it.
+    // Its manifest stays when it is uninstalled, so say once how to get this version's agent back.
+    const newer = owners.find((other) => compareVersion(other) === "newer")
+    if (newer) {
+      nextDeferred[name] = newer
+      if (deferred[name] !== newer) {
+        console.warn(
+          `${id}: kept agent ${name} of ${newer}, a newer version of this plugin. If ${newer} is no longer ` +
+            `installed, delete ${target} and .${newer}-agents.json in the same folder to get this plugin's version.`,
+        )
+      }
+      continue
+    }
     // An existing file that differs from the bundled one is only replaced if it is an unmodified copy, ours or
     // one an older version recorded. Other plugins may record the same content too, so any older version's
     // record is enough.
-    const owners = Object.keys(others).filter((other) => others[other].files[name] === current)
     if (
       current !== undefined &&
       current !== hash &&
@@ -258,7 +282,11 @@ function syncAgents() {
     else next[name] = hash
   }
 
-  writeFileSync(manifestPath, JSON.stringify({ files: next }, null, 2))
+  // No manifest without files or deferred agents.
+  if (Object.keys(next).length || Object.keys(nextDeferred).length) {
+    const manifest = Object.keys(nextDeferred).length ? { files: next, deferred: nextDeferred } : { files: next }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+  } else if (existsSync(manifestPath)) rmSync(manifestPath)
 
   // Manifests we took files from: rewrite them without those files, or delete them once empty.
   for (const other of changedOthers) {
