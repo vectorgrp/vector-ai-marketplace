@@ -1,0 +1,13 @@
+{
+  "name": "canoe-21-car2x",
+  "description": "Agent and skills for working with CANoe.Car2x: V2X scenario creation and variation, video vs. SPAT analysis.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "canoe-21-core",
+    "vector-ai-knowledge"
+  ]
+}

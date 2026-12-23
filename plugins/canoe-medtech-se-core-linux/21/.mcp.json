@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "vector-canoe-medtech-se": {
+      "type": "stdio",
+      "command": "/opt/vector/canoe-medtech-server-edition/net10.0/Vector.CANoe.SE.MCP.Server",
+      "args": []
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-21-adas",
+  "version": "1.0.0",
+  "description": "Agent and skills for working with CANoe.ADAS: scenario creation and variation, mapping and test automation.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

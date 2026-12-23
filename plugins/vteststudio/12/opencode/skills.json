@@ -1,0 +1,26 @@
+{
+  "connection-utilities": {
+    "name": "connection-utilities",
+    "description": "Use this skill to run Vector's ALM connection utility CLIs, which link CANoe to codeBeamer (CodeBeamerConnectionUtility.CLI.exe), IBM ELM / DOORS Next / ETM (ELMConnectionUtility.CLI.exe), Jama Connect (JamaConnectionUtility.CLI.exe), Jira (JiraConnectionUtility.CLI.exe), Polarion (PolarionConnectionUtility.CLI.exe) or Windchill RV&S / Integrity (WindchillConnectionUtility.CLI.exe). Use it whenever trace items, test cases, CANoe test runs and reports, or Jira execution plans move between CANoe and one of these systems, even if the user doesn't name the utility (e.g. \"push this CANoe report to Jama\"). Not for general work in these tools through their web UI, REST API or MCP, such as queries, ticket edits or reading comments."
+  },
+  "vteststudio-capl-coding": {
+    "name": "vteststudio-capl-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL test code in Vector vTESTstudio projects (code that runs in CANoe), including .can/.cin files, test units, test cases and test functions, event procedures, timers, messages, system variables, diagnostics, vCDL distributed objects, EthernetPacket logic, CAPL validation errors, and signal access with $-notation. Do not use for generic C/C++ unless the task is specifically CAPL, and do not use for CAPL 2 (`.capl`). That is `vteststudio-capl2-coding`."
+  },
+  "vteststudio-capl2-coding": {
+    "name": "vteststudio-capl2-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL 2 test code in Vector vTESTstudio projects (code that runs in CANoe), including `.capl` files with modules, classes, interfaces, generics, optionals, pattern matching, exceptions, `async`/`await`, units and quantities, lists/maps/slices, event handlers (`on start`, `on timer`, `on cyclic_timer`, `on sysvar_change`, `on value_change`, `on fct_called`, `on can::frame`), test cases in test units, CAPL 2 validation errors, or interop with CAPL 1 (`.can`/`.cin`) and native `.vmodule` libraries. Do NOT use for classic CAPL (`.can`, `.cin`). That is `vteststudio-capl-coding`. Also not for generic C#/Swift/Rust even though CAPL 2 borrows from them."
+  },
+  "vteststudio-csharp-coding": {
+    "name": "vteststudio-csharp-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring C# .NET test code in Vector vTESTstudio projects (code that runs in CANoe), including test units, test cases, test functions, event procedures, timers, signals, system variables, distributed objects, wait points, and CANoe .NET API usage. Do not use for generic C# unless the task is specifically targeting the CANoe .NET API."
+  },
+  "vteststudio-python-coding": {
+    "name": "vteststudio-python-coding",
+    "description": "Skill describing the CANoe Python API for writing Python test code in Vector vTESTstudio projects (code that runs in CANoe), including sequential and concurrent test units, test cases, and access to signals, system variables and distributed objects."
+  },
+  "vteststudio-vcdl-coding": {
+    "name": "vteststudio-vcdl-coding",
+    "description": "Use when writing, reviewing, or editing vCDL (Vector Communication Description Language) .vcdl files in Vector vTESTstudio projects (the data model the test code uses when it runs in CANoe), including namespaces, interfaces, distributed objects, data types (structs, enums, typedefs, arrays/lists, unions), constants, interface members and their direction, attributes, bindings, encodings, system variables, and the preprocessor. Not for accessing vCDL symbols from CAPL, C#, or Python. Use the matching coding skill for that."
+  }
+}

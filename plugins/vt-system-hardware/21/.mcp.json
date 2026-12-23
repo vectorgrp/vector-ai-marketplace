@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vts-fpga-manager": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:ProgramFiles 'Vector Informatik GmbH\\Vector VT System Tools\\VTSFPGAManager.CLI.exe') mcp"
+      ]
+    }
+  }
+}

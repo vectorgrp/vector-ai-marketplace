@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-candelastudio": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:CANDELASTUDIO_26_DIR 'Bin\\CANdelaStudioMcpServer.exe')"
+      ]
+    }
+  }
+}

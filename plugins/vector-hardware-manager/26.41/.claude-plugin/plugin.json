@@ -1,7 +1,7 @@
 {
   "name": "vector-hardware-manager-26.41",
   "description": "Plugin with skills for setting up the Vector devices (VN, VX, VT, ...) connected to a PC through the Vector Hardware Service REST API: Application Channels, device settings and network device connections.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "author": {
     "name": "Vector Informatik GmbH"

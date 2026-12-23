@@ -1,0 +1,9 @@
+{
+  "name": "canoe-21-diva",
+  "description": "Plugin to connect with the CANoe DiVa MCP Server and skills for working with it. DiVa is a tool for generating test cases for CANoe and analyzing them.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

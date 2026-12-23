@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-autosar-preprocessor": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:AutosarPreprocessor_InstallDir 'MCP/Vector.AutosarPreprocessor.MCP.exe')"
+      ]
+    }
+  }
+}

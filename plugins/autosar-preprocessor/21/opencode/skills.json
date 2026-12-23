@@ -1,0 +1,6 @@
+{
+  "autosar-preprocessor": {
+    "name": "autosar-preprocessor",
+    "description": "Processes AUTOSAR ARXML files. Use whenever ARXML files (.arxml) are to be merged, filtered or modified: extracting or removing nodes/services/PDUs/CAN frames, filtering clusters or channels, removing executables or Adaptive Platform elements, generating remaining bus simulation (RBS, also called restbus simulation), or cleaning up orphaned references."
+  }
+}

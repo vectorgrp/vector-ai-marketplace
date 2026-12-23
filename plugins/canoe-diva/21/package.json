@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-21-diva",
+  "version": "1.0.0",
+  "description": "Plugin to connect with the CANoe DiVa MCP Server and skills for working with it. DiVa is a tool for generating test cases for CANoe and analyzing them.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

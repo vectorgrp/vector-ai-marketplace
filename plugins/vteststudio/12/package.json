@@ -1,0 +1,10 @@
+{
+  "name": "opencode-vteststudio-12",
+  "version": "1.0.0",
+  "description": "Plugin to connect with the vTESTstudio MCP Server, with skills for writing test code.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

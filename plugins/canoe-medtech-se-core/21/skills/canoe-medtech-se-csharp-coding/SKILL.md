@@ -1,0 +1,278 @@
+---
+name: canoe-medtech-se-csharp-coding
+description: Use this skill when writing, reviewing, debugging, or refactoring C# .NET programs for Vector CANoe Server Edition, including application models, simulation nodes, test units, event procedures, timers, signals, system variables, distributed objects, wait points, and the CANoe SE .NET API. Do not use for generic C# unless the task is specifically targeting the CANoe SE .NET API.
+license: MIT
+metadata:
+  author: Vector Informatik GmbH
+---
+
+# canoe-medtech-se-csharp-coding
+
+C# for CANoe looks like standard C# but has specific constraints, attributes, and an embedded domain-specific language layered on top. Many mistakes come from assuming plain .NET semantics apply everywhere. This skill exists so you stop doing that.
+
+## File-Edit Conventions
+
+- Preserve the main class structure: keep a test unit class marked `[TestClass]`, keep an application model derived from `MeasurementScript`, and never remove the parameterless public constructor.
+- Preserve all `using` directives and namespace declarations from the user's file unless explicitly asked to change them.
+- Preserve existing event procedures and timer handlers, even when they are empty.
+
+## CANoe .NET workflow
+
+1. Identify the task context: application model vs. simulation node vs. test unit vs. snippet, bus type, .NET version (.NET 8+ vs. Framework 4.x), database/signal dependencies, and system variable namespaces.
+2. Inspect the existing `.cs`, `.sln`, or `.dll` inputs the user provides or references, along with any `.dbc`, `.arxml`, or `.vsysvar` that supply the type libraries.
+3. Preserve the event-driven structure. Prefer explicit event handlers, `[OnChange]`/`[OnUpdate]`/`[OnCANFrame]`/`[OnTimer]` attributes, and small helper methods over hidden cross-handler state coupling.
+4. Always respect the .NET version constraint. Features marked ".NET 8+" (implicit conversions, `async`/`await` wait points, `[OnUpdate]` on signals, `bool` return on `[OnTimer]`) are not available on Framework 4.x.
+5. Treat the CANoe programming help and the Vector documentation as the source of truth for product/version-specific APIs.
+6. **Open the matching reference before writing any CANoe API call** (use the routing table below). If the reference does not cover the exact overload or version you need, call the Vector AI Knowledge Server to verify. Reference files encode known patterns; when in doubt, the Vector AI Knowledge Server is the authoritative source.
+7. **Build after every change.** Before the first build, load the `canoe-medtech-se-tests` skill and call `Project_Open({projectDir})` (leave out the optional `workspaceDir`: it defaults to `<projectDir>/.vector/mcp`, and one that is or contains the project folder is rejected), then `Configuration_Create({environment: <env: handle>, testUnits: [<tu: handles>], edition, scenario?})` once (`Build` without a configuration is rejected with `NoConfiguration`; don't re-open the project between edits). Then `Configuration_Build({})`; while its `status` is not `Ended`, poll `Job_Wait({job, waitSeconds})`; on `outcome: "BuildFailed"` open each `buildFailures[].stderrFile`, which holds the compiler errors with file and line (`message` is only a one-line summary). Fix every compiler error before continuing. Do a final build before considering the task done. (The `canoe-medtech-se-coding` agent's Validation section describes the same edit→build loop in more detail.)
+
+## Program structure: main classes
+
+Every CANoe .NET program must have at least one public main class. The rules differ by program type:
+
+| Program type | Required base class | Notes |
+|---|---|---|
+| Test unit (the current test format) | Any class marked `[Vector.CANoe.TFS.TestClass]` | Attribute is required; the class does not need a specific base. Execution order comes from the `.vtesttree.yaml`, not from a `Main()` method. |
+| Application model / simulation node | `Vector.CANoe.Runtime.MeasurementScript` | Must have a parameterless public constructor. Since CANoe 18, multiple classes derived from `MeasurementScript` are all instantiated. |
+
+Test modules (`TestModule` / `StructuredTestModule`) are deprecated from CANoe 20 on. **Never write a new one, and never convert a test unit into one.** If you are asked to work on an existing test module, say that the supported format is the test unit and that converting an existing test module is out of scope for this skill.
+
+Event procedures must be implemented in the main class. Event procedures in other classes require `Vector.CANoe.Runtime.DynamicHandlers` to activate and deactivate them at runtime.
+
+## Reference Assemblies
+
+Two groups of assemblies are always required:
+
+- **CANoe programming interface** - provide access to CANoe functionality; copied from the CANoe installation to the .NET solution folder when building from Visual Studio, but the solution still references the installation copies.
+- **Type libraries** - dynamically generated by CANoe; provide type-safe access to database signals, messages, system variables, and distributed objects. Updated automatically when the underlying data changes.
+
+Namespace rules for generated type libraries:
+- Database objects live under `NetworkDB`. Frame objects are under `NetworkDB.Frames` (separate namespace to prevent name conflicts with signal classes).
+- Signal/message name ambiguities: qualify with `DB.Node.Message.Signal`; the namespace structure is set in venvironment.yaml under `global-settings` → `dotnet` → `database-namespace-generation` (`use-network`, `use-database`, `use-frame`, `use-node`).
+- System variable and distributed object access classes use the user-chosen namespace.
+- Identifiers in generated files must be valid C# identifiers. C# keywords (`class`, `public`, `interface`, `return`, …) are forbidden. Identifiers starting with `get_` or `set_` can also cause problems.
+
+## Cross-cutting rules
+
+Apply these to every CANoe C# task before writing code.
+
+### 1. Event Procedure Attributes
+
+Event procedures are decorated with attributes. The attribute determines the trigger and must match the handler signature exactly.
+
+```csharp
+// Signal value change
+[OnChange(typeof(LockState))]
+public void OnSignalLockState() {
+    double value = LockState.Value;
+}
+
+// CAN frame (any frame of that type)
+[OnCANFrame]
+public void OnMessage(NetworkDB.Frames.WindowState frame) {
+    double pos = frame.WindowPosition.Value;
+}
+
+// CAN frame (specific channel and ID)
+[OnCANFrame(1, 500)]
+public void Frame500Received(CANFrame frame) { }
+
+// Cyclic timer (period in milliseconds)
+[OnTimer(500)]
+public void TimerElapsed() {
+    msg.Send();
+}
+
+```
+
+`[OnKey]` compiles but never fires in Server Edition (headless, no keyboard); never generate it. Use `[OnChange]`/`[OnUpdate]` on a system variable or DO member as the trigger instead (see `references/event-attributes.md`).
+
+Key distinction: `[OnChange]` fires only when the value changes. `[OnUpdate]` fires on every update.
+- On **Framework 4.x**: `[OnUpdate]` works only for distributed objects and system variables, **not** signals.
+- On **.NET 8+**: `[OnUpdate]` also works for signals.
+
+### 2. Accessing Simulation Values
+
+All simulation values (signals, system variables, distributed objects) are accessed via the `.Value` property from the generated type libraries:
+
+```csharp
+LockingSystem.LockState.Value = 1;       // write
+double v = LockingSystem.LockState.Value; // read
+```
+
+On **.NET 8+** you may omit `.Value` for system variables and distributed objects via implicit conversions:
+
+```csharp
+LightSimulation.Control.mainControl.buttonLight = 1; // .NET 8+ only
+```
+
+**Do not omit `.Value` for signals** - implicit conversion is not supported for signals.
+
+Reusable signal access via generics:
+
+```csharp
+public void SetSignal<T>(double d) where T : class, IRuntimeValue {
+    RuntimeObject<T>.Value = d;
+}
+// Usage:
+SetSignal<LockState>(1);
+```
+
+Dynamic access when the name is only known at runtime:
+
+```csharp
+DynamicSystemVariable sysVar = new DynamicSystemVariable("Tester", "Enabled");
+sysVar.Value = 1;
+```
+
+Note: setting a signal value does **not** change the current value immediately. The value updates only after the containing frame is transmitted on the bus and received again.
+
+### 3. Timers
+
+**Cyclic timer via attribute** (active for the lifetime of measurement/test):
+
+```csharp
+[OnTimer(1000)]
+public void OnTimer1s() {
+    Output.WriteLine("Timer elapsed");
+}
+```
+
+On .NET 8+, return `bool` from a `[OnTimer]` method and return `false` to stop the cyclic execution.
+
+**Controllable timer via `Timer` object** (`Vector.Tools`) - start/stop explicitly:
+
+```csharp
+Timer t = new Timer(TimeSpan.FromMilliseconds(250), TimerHandler);
+t.Start();
+// ...
+t.Stop();
+t.Dispose(); // Timer implements IDisposable - always dispose
+
+public void TimerHandler(Object o, ElapsedEventArgs e) {
+    Report.TestCaseComment("Timer event");
+}
+```
+
+Use the `Timer` class when the timer must start or stop in response to a condition.
+
+### 4. Wait Points
+
+Wait points suspend sequential execution and return control to CANoe until the specified event occurs. Available in tests, snippets, and (with restrictions) application models.
+
+In **application models**, the event procedure that contains the wait must be marked `async` (.NET 8+) or `[WaitingHandler]` (Framework 4.x). Such procedures are called asynchronously - expect a small additional latency.
+
+**.NET 8+ syntax (`await`)** - from `Vector.CANoe.Threading`:
+
+```csharp
+await SimulationTime.AddOffset(50, false);                               // simple timeout (ms)
+await RuntimeValue.Equal<EngineRunning>(1);                              // bus signal
+await RuntimeValue.Equal<SystemUnderTest.OperationMode>(2, 500);         // system variable + timeout
+string name = await UserInteraction.StringInput("Enter name:", 5000);    // user string input
+```
+
+**Framework 4.x syntax (`Execution.Wait`)** - from `Vector.CANoe.Threading`:
+
+```csharp
+Execution.Wait(50);
+Execution.Wait<EngineRunning>(1);
+Execution.Wait<SystemUnderTest.OperationMode>(2, 500);
+Execution.WaitForCANFrame(frame, 500);
+```
+
+Both forms return a value you can check to determine if the wait succeeded or timed out. The second parameter (timeout in ms) is optional.
+
+**Critical rule**: only use `await` with CANoe API methods. Do **not** use `await` with .NET framework tasks (e.g., `Task.Delay`, `HttpClient`, etc.) - this is unsupported and will cause problems.
+
+### 5. .NET Version Compatibility
+
+Always verify the target .NET version before using a feature. The table below covers the most common traps:
+
+| Feature | Framework 4.x | .NET 8+ |
+|---|---|---|
+| `[OnUpdate]` on signals |  silently never fires |  Supported |
+| `await` wait points |  Use `Execution.Wait` |  Supported |
+| Implicit `.Value` omission (sysvar/DO) |  compile error |  Supported |
+| `bool` return type on `[OnTimer]` |  compile error |  Supported |
+| `DynamicEnvironmentVariable` |  from CANoe 7.5 |  not available |
+| `ServiceDiscovery` class |  from CANoe 11.0 | not available |
+| `IPhysValue<T>` / `IRawValue<T>` |  not available |  from CANoe 19.0 |
+| `BindingErrorsValueEntity` |  not available |  from CANoe 19.0 |
+| Ethernet classes (.NET 8+) |  various versions |  from CANoe **19.2** |
+| Multiple `MeasurementScript` classes |  Since CANoe 18 |  Since CANoe 18 |
+| Linux deployment |  Not supported |  Supported |
+| Maximum C# language version | Up to C# 7 (CANoe 19) / C# 5 (CANoe 13) | Up to C# 12 (CANoe 19) / C# 14 (CANoe 20) |
+
+### 6. System Variable Event Subscriptions
+
+Two equivalent patterns exist for reacting to system variable or distributed object changes.
+
+**Attribute on a public method** (static, declared in the main class):
+
+```csharp
+[OnChange(typeof(MyNameSpace.MyInt))]
+public void MyIntHandler() {
+    MyNameSpace.MyInt2.Value = MyNameSpace.MyInt.Value;
+}
+```
+
+**Event subscription** (dynamic, can be done from any class):
+
+```csharp
+MyNameSpace.MyInt.OnChange += MyInt_OnChange;
+private void MyInt_OnChange() { /* ... */ }
+```
+
+Prefer the attribute form in the main class for static, always-active handlers. Prefer the event subscription form when handlers must be conditionally attached or live in helper classes.
+
+### 7. C# Keywords and Identifier Restrictions in Type Libraries
+
+Generated type library identifiers must be valid C# identifiers. The following are forbidden as names for signals, messages, system variables, or distributed objects in the database:
+- Any C# keyword: `class`, `public`, `interface`, `return`, `event`, `delegate`, `params`, `base`, `this`, `void`, `int`, `string`, …
+- Identifiers starting with `get_` or `set_` (conflict with property accessor naming conventions).
+
+Validation is case-sensitive: `Class` is allowed; `class` is not. If a database object has a forbidden name, rename it in the database or set `global-settings.dotnet.database-namespace-generation` in venvironment.yaml.
+
+## Routing table
+
+Open the matching reference *before* writing code in that area. The context cost of reading a reference is low compared to the cost of producing wrong code.
+
+Most reference files include one or more of these sections where the topic warrants them:
+- **How to Search** - suggested search terms for the Vector AI Knowledge Server on this topic (only present when search terms are non-obvious).
+- **Cross-Cutting Rules** - rules that span multiple classes in this area and are not stated on any single doc page.
+- **Version Traps** - version-specific constraints that cause silent misbehavior or runtime errors rather than compile errors.
+- **Common Mistakes** - things that compile successfully but fail at runtime or produce wrong behavior.
+
+> **When the reference file does not contain the information you need** - for example a missing constructor signature, an unclear return type, a method not listed - always fall back to the Vector AI Knowledge Server before writing code. The reference files encode what is known; the Vector AI Knowledge Server is the authoritative source for everything else.
+
+If a task spans multiple areas - e.g. a test that uses a timer, sends a CAN frame, and reacts to a system variable - open each matching reference before writing.
+
+| If the task touches | Open this reference |
+|---|---|
+| Base class selection, constructor rules, `MeasurementScript`, `[TestClass]`, `DynamicHandlers` activation/deactivation, `Runtime.RegisterHandlers` / `UnregisterHandlers` | `references/main-classes.md` |
+| Any `[On*]` or `[OnAny*]` attribute - required method signature, parameter types, constructor variants (Type vs String), `[WaitingHandler]`, version constraints per attribute | `references/event-attributes.md` |
+| Signal `.Value` access, `IRuntimeValue`, `RuntimeObject<T>` generics, `DynamicSignal`, `RuntimeValueBuffer<T>`, `NetworkDB.Frames` namespace, `CANFrame` class, why signal writes are not immediate, `Networks`/`CANNetwork` (`Vector.CANoe.Runtime`), `Output`/`Measurement`/`Timer` (`Vector.Tools`), `Runtime.GetValue`/`SetValue` generic typed access | `references/signals-and-frames.md` |
+| System variable read/write, `DynamicSystemVariable` (namespace + name constructor), typed properties (`Int64Value`, `StringValue`, `DoubleArrayValue`), `BeginStructUpdate`/`EndStructUpdate`, `.OnChange` event subscription vs attribute form | `references/system-variables.md` |
+| Environment variable read/write, `DynamicEnvironmentVariable` (name-only constructor, Framework 4.x only), distinction from system variables | `references/environment-variables.md` |
+| Distributed object member access, `Binding.ValueReceived`/`CallReceived`/`ReturnReceived`, `DynamicHandlers`, `BindingErrorsValueEntity`, `Runtime.LastBindingError`, `DOSubscriptionState`, `DOAnnouncementState` | `references/distributed-objects.md` |
+| SOME/IP service discovery, consumer/provider port model, `ServiceDiscovery` (Framework 4.x only), `IConsumedFieldRef`/`IProvidedFieldRef`, `IsValid` vs `IsConsistent`, connection lifecycle, service discovery attributes | `references/service-oriented-comms.md` |
+| `EthernetPacket` (legacy, requires CANoe 19.2 on .NET 8+), `EthernetNetwork`, `EthernetPort`, `EthernetAdapter`, protocol field access, `Send()` vs `Inject()`, `CompletePacket()`, VLAN tags | `references/ethernet.md` |
+| `[OnTimer]` attribute (`void` vs `bool` return), `Timer` class (`Vector.Tools`, `TimeSpan` constructor, `IDisposable`, `AutoReset`) | `references/timers.md` |
+| `Execution.Wait*` (all overloads, `Vector.CANoe.Threading`), `RuntimeValue.*` await, `SimulationTime.AddOffset` (bool parameter required), `UserInteraction.*`, wait result constants, `[WaitingHandler]`, `async` procedures, forbidden: `await Task.Delay` | `references/wait-points.md` |
+| `IPhysValue<T>` / `IRawValue<T>` (.NET 8+ only), `ValueRepresentation` enum, `ValueState` (`OfflineValue` vs `MeasurementValue`), `IOptionalValue<T>`, `IScalarValueEntityReadOnly/ReadWrite`, `IValueEntityStatus` | `references/value-representations.md` |
+| Writing a test unit — `[TestClass]`, `[Export]`, `[TestCase]` constructor variants, `[TestFunction]`, `[TestSequence]`, `[TestGroup]`, `[BreakOnFail]`, `[TraceItem]`, `Precondition`, `Report.*` and the `Verdict` enum, `TestCommandBegin`/`TestCommandEnd`, `TestPatternBegin`/`TestPatternEnd`, `Validation.ValidateTesterAction`, background checks (`Check`, `UserCheck`, `ValueCheck<T>`, `DlcCheck<T>`, cycle time checks, `CheckType`, `ICheck`) | `references/test-units.md` |
+| Test unit / test tree YAML — `.vtestunit.yaml`, `.vtesttree.yaml`, parameterization via `params` / `param-values` / `combinatorics`, fixtures, traceability | the `canoe-medtech-se-tests` skill → `references/test-unit-yaml.md` |
+| `Diagnostics.CollectEcuInformation` in test units | `references/diagnostics.md` |
+| Any exception from `Vector.CANoe.Runtime`: `CSharpBindingException`, `DataTypeMismatchException`, `ValueEntityReadOnlyException`, `ValueSizeViolationException`, `DynamicTypeNotFoundException`, `BindingMismatchException`, `NetworkStackException`, `EthernetPacketException`, `InvalidContextSelectionException`, `FieldFeatureMissingException`, etc. | `references/exceptions-and-errors.md` |
+| .NET version × CANoe version × C# language version matrix, per-feature availability table, silent compile-and-misbehave traps | `references/version-compatibility.md` |
+| Type library namespace structure (`NetworkDB`, `NetworkDB.Frames`), two required assembly groups, identifier restrictions (C# keywords, `get_`/`set_` prefixes), regeneration behavior, `Networks.MyNetwork` is configuration-specific | `references/type-libraries.md` |
+
+## When you're stuck
+
+If you are unsure which API to use, do not invent one. Instead:
+
+1. Call the Vector AI Knowledge Server with the concept in natural language.
+2. Read the relevant hits.
+3. If still unclear, state the ambiguity in the output and propose the option you think is best, explaining why.
+
+This is faster than generating plausible-looking code that fails to compile or silently misbehaves at measurement start.

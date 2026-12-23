@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-autosar-viewer": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:AutosarViewer_InstallDir 'AutosarViewer.MCP.exe')"
+      ]
+    }
+  }
+}

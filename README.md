@@ -31,11 +31,25 @@ Choose the plugin that matches your product version and platform. Each link list
 
 | Name | Versions | Use cases |
 | --- | --- | --- |
-| `canoe-core` | [`canoe-20.2-core`](plugins/canoe-core/20.2) | Set up CANoe configurations, turn requirements into tests, and analyze traces and test results. |
+| `canoe-core` | [`canoe-21-core`](plugins/canoe-core/21), [`canoe-20.2-core`](plugins/canoe-core/20.2) | Set up CANoe configurations, turn requirements into tests, and analyze traces and test results. |
+| `canalyzer-core` | [`canalyzer-21-core`](plugins/canalyzer-core/21) | Set up CANalyzer measurements, write CAPL code, and analyze network traffic and protocols. |
+| `canoe-medtech-core` | [`canoe-medtech-21-core`](plugins/canoe-medtech-core/21) | Configure simulations, develop tests, and analyze results for medical devices in CANoe MedTech. |
+| `canoe-se-core` | [`canoe-se-21-core`](plugins/canoe-se-core/21) (Windows), [`canoe-se-21-core-linux`](plugins/canoe-se-core-linux/21) (Linux) | Build CANoe Server Edition projects, run tests, and analyze test reports. |
+| `canoe-medtech-se-core` | [`canoe-medtech-se-21-core`](plugins/canoe-medtech-se-core/21) (Windows), [`canoe-medtech-se-21-core-linux`](plugins/canoe-medtech-se-core-linux/21) (Linux) | Build CANoe MedTech Server Edition projects, run medical device tests, and analyze test reports. |
+| `vteststudio` | [`vteststudio-12`](plugins/vteststudio/12) | Develop automated tests in vTESTstudio using CAPL, CAPL 2, C#, or Python. |
+| `canoe-adas` | [`canoe-21-adas`](plugins/canoe-adas/21) | Create and vary ADAS test scenarios from descriptions, videos, bus logs, or existing scenarios. |
+| `canoe-car2x` | [`canoe-21-car2x`](plugins/canoe-car2x/21) | Create and vary V2X scenarios and compare traffic light behavior in video with recorded SPAT messages. |
+| `canoe-dds` | [`canoe-21-dds`](plugins/canoe-dds/21) | Model DDS communication in vCDL with the RTI Connext DDS binding and debug DDS participants. |
+| `canoe-diva` | [`canoe-21-diva`](plugins/canoe-diva/21) | Generate ECU diagnostic tests, link them to requirements, and analyze failures. |
+| `vt-system-hardware` | [`vt-system-hardware-21`](plugins/vt-system-hardware/21) | Configure and troubleshoot VT System hardware for hardware-in-the-loop tests, program modules, and work with user FPGAs. |
+| `vvirtualtarget` | [`vvirtualtarget-11`](plugins/vvirtualtarget/11) (Windows), [`vvirtualtarget-11-linux`](plugins/vvirtualtarget-linux/11) (Linux) | Build virtual ECUs with vVIRTUALtarget and convert `.vttproj` projects to `.vttmake`. |
+| `autosar-preprocessor` | [`autosar-preprocessor-21`](plugins/autosar-preprocessor/21) | Merge, filter, and modify AUTOSAR ARXML files and generate configurations for remaining bus simulation. |
+| `autosar-viewer` | [`autosar-viewer-21`](plugins/autosar-viewer/21) | Inspect AUTOSAR models and look up elements and their relationships. |
 | `dyna4` | [`dyna4-11`](plugins/dyna4/11) | Generate DYNA4 scenarios with OpenSCENARIO files and Scenario Scripts, run them and verify the results. |
 | `canape` | [`canape-25`](plugins/canape/25) | Write, check and run CASL scripts in CANape, and write project functions. |
 | `vsignalyzer` | [`vsignalyzer-25`](plugins/vsignalyzer/25) | Write, check and run CASL scripts in vSignalyzer. |
 | `vmeasure` | [`vmeasure-11`](plugins/vmeasure/11) | Write, check and run CASL scripts in vMeasure. |
+| `candelastudio` | [`candelastudio-26`](plugins/candelastudio/26) | Read, search and change CANdela diagnostic descriptions (`.cdd`): authoring, tester questions, AUTOSAR and DEXT, SOVD, and Server Edition scripts. |
 | `vector-hardware-manager` | [`vector-hardware-manager-26.41`](plugins/vector-hardware-manager/26.41) | Set up the Vector devices connected to your computer: device settings, Application Channels and network device connections. |
 | `vector-ai-knowledge` | [`vector-ai-knowledge`](plugins/vector-ai-knowledge) | Look up Vector product documentation from your AI tool. |
 
@@ -45,7 +59,7 @@ Choose the plugin that matches your product version and platform. Each link list
 
 | Term | What it means |
 | --- | --- |
-| **MCP server** | The part that actually performs actions, such as reading your configuration or looking things up in the documentation. Product plugins connect to the **MCP server of your product** (talks to your running CANoe or DYNA4). Those that depend on the **Vector AI Knowledge Server** use `vector-ai-knowledge` for documentation lookups; CANoe 20 SP2 includes its own documentation connection. Some other plugins bring their own MCP server, see [Plugins](#plugins). |
+| **MCP server** | The part that actually performs actions, such as reading your configuration or looking things up in the documentation. Product plugins connect to the **MCP server of your product** (talks to your running CANoe, CANalyzer, CANoe MedTech, vTESTstudio or DYNA4). Those that depend on the **Vector AI Knowledge Server** use `vector-ai-knowledge` for documentation lookups; CANoe 20 SP2 includes its own documentation connection. Some other plugins bring their own MCP server, see [Plugins](#plugins). |
 | **Agent** | A ready-made "role" for the AI, for example for configuration or coding. You pick one when you start a chat. |
 | **Skill** | A packaged how-to that an agent loads when needed, for example how to write CAPL correctly. |
 | **Plugin** | One bundle containing preconfigured MCP servers, agents and skills. Installing a plugin sets up all of them in one step. |
@@ -87,14 +101,15 @@ This page describes how to install plugins from the Vector AI Marketplace on Git
 
 Open the page of the tool you chose [above](#choose-your-ai-tool) and follow it: add the marketplace once, then install the plugins listed on the page of your plugin, including their dependencies. Then [test it](#test-it).
 
-The tool pages use `canoe-20.2-core` for CANoe 20 SP2 as an example. For another plugin, use its name from the
+The tool pages use `canoe-21-core` for CANoe 21 as an example. For CANoe 20 SP2,
+select `canoe-20.2-core`. For another plugin, use its name from the
 [plugin table](#plugins).
 
 #### Test it
 
 **Start your Vector tool before the AI tool.** Most Vector tools have their MCP server built in, so it is only available while the tool is running. If you start the AI tool first, it may not connect right away, and you may have to reconnect the MCP server or restart the AI tool.
 
-Then use the test prompts on the page of your plugin: [CANoe 20 SP2](plugins/canoe-core/20.2/README.md#test-it), [DYNA4](plugins/dyna4/11/README.md#test-it), [Vector Hardware Manager](plugins/vector-hardware-manager/26.41/README.md#test-it) or [Vector AI Knowledge Server](plugins/vector-ai-knowledge/README.md#test-it).
+Then use the test prompts on the page of your plugin: [CANoe](plugins/canoe-core/21/README.md#test-it), [CANoe 20 SP2](plugins/canoe-core/20.2/README.md#test-it), [CANalyzer](plugins/canalyzer-core/21/README.md#test-it), [CANoe MedTech](plugins/canoe-medtech-core/21/README.md#test-it), [CANoe Server Edition](plugins/canoe-se-core/21/README.md#test-it) (on [Linux](plugins/canoe-se-core-linux/21/README.md#test-it)), [CANoe MedTech Server Edition](plugins/canoe-medtech-se-core/21/README.md#test-it) (on [Linux](plugins/canoe-medtech-se-core-linux/21/README.md#test-it)), [vTESTstudio](plugins/vteststudio/12/README.md#test-it), [CANoe.ADAS](plugins/canoe-adas/21/README.md#test-it), [CANoe.Car2x](plugins/canoe-car2x/21/README.md#test-it), [CANoe DDS](plugins/canoe-dds/21/README.md#test-it), [CANoe.DiVa](plugins/canoe-diva/21/README.md#test-it), [VT System](plugins/vt-system-hardware/21/README.md#test-it), [vVIRTUALtarget](plugins/vvirtualtarget/11/README.md#test-it) (on [Linux](plugins/vvirtualtarget-linux/11/README.md#test-it)), [AUTOSAR Preprocessor](plugins/autosar-preprocessor/21/README.md#test-it), [AUTOSAR Viewer](plugins/autosar-viewer/21/README.md#test-it), [DYNA4](plugins/dyna4/11/README.md#test-it), [CANdelaStudio](plugins/candelastudio/26/README.md#test-it), [Vector Hardware Manager](plugins/vector-hardware-manager/26.41/README.md#test-it) or [Vector AI Knowledge Server](plugins/vector-ai-knowledge/README.md#test-it).
 
 For CANape, vSignalyzer and vMeasure, the test prompts are on their pages: [CANape 25](plugins/canape/25/README.md#test-it), [vSignalyzer 25](plugins/vsignalyzer/25/README.md#test-it) or [vMeasure 11](plugins/vmeasure/11/README.md#test-it).
 
@@ -151,7 +166,7 @@ Installing a Copilot agent plugin registers its skills and agents and configures
 
     <img src="docs/assets/images/vscode_add_marketplace_github.png" alt="VS Code Add Marketplace" width="70%">
 
-3. In `Browse`, select the Vector AI marketplace as the source. Select your plugin, for example `canoe-20.2-core`, and then `Install`. The first time you install from the marketplace, VS Code asks whether you trust it. Confirm to continue.
+3. In `Browse`, select the Vector AI marketplace as the source. Select your plugin, for example `canoe-21-core`, and then `Install`. The first time you install from the marketplace, VS Code asks whether you trust it. Confirm to continue.
 
     If there is no `Browse` page, select `Plugins` and then `Browse Marketplace`.
 
@@ -231,13 +246,13 @@ Now you should see the `vector-ai-marketplace` marketplace when you run `/plugin
 By entering the `vector-ai-marketplace` marketplace, you can browse all available plugins and install them. Or install a plugin directly by its name, for example:
 
 ```sh
-/plugin install canoe-20.2-core@vector-ai-marketplace
+/plugin install canoe-21-core@vector-ai-marketplace
 ```
 
 This configures the MCP servers and registers the plugin's skills and agents.
 
 Some plugins depend on another plugin in the same marketplace (for example,
-`dyna4-11` depends on `vector-ai-knowledge` for documentation lookups).
+`canoe-21-core` depends on `vector-ai-knowledge` for documentation lookups).
 Installing such a plugin automatically installs its dependencies too — you
 don't need to install them separately.
 
@@ -248,7 +263,7 @@ To change to another product version, uninstall the plugin of the old version fi
 Navigate to the installed plugins in Claude Code and verify the output:
 
 Type `/plugin`, switch to `Installed`, select your plugin (for example
-`canoe-20.2-core` for CANoe 20 SP2 or `dyna4-11` for DYNA4 11) and hit `Enter`.
+`canoe-21-core` for CANoe 21 or `canoe-20.2-core` for CANoe 20 SP2) and hit `Enter`.
 
 <img src="docs/assets/images/claude_code_plugin_overview.png" alt="Claude Code Marketplace Installed" width="70%">
 <br><small><em>The screenshot shows CANoe. For other plugins, the names differ.</em></small>
@@ -288,22 +303,23 @@ Then add the marketplace from GitHub and install the plugins as described above.
 
 #### Installation
 
-OpenCode has no marketplace, so you install each plugin directly from the repository, by its folder after `path:`. The page of each plugin shows its commands. For CANoe 20 SP2:
+OpenCode has no marketplace, so you install each plugin directly from the repository, by its folder after `path:`. The page of each plugin shows its commands. For CANoe 21:
 
 ```sh
-opencode plugin add 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/canoe-core/20.2'
+opencode plugin add 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/canoe-core/21'
+opencode plugin add 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/vector-ai-knowledge'
 ```
 
-OpenCode does not install a plugin's dependencies, so install them the same way. The page of your plugin lists them. For example, most plugins need `vector-ai-knowledge` for documentation lookups.
+OpenCode does not install a plugin's dependencies, so install them the same way. The page of your plugin lists them. For example, most plugins need `vector-ai-knowledge` for documentation lookups. For CANoe 20 SP2, use `path:plugins/canoe-core/20.2` instead.
 
 Restart OpenCode. OpenCode keeps a background service running, so if a plugin shows an error, restart that service with `opencode service restart`.
 
 When OpenCode starts, each plugin registers its skills and MCP servers. Windows
 product servers such as `vector-canoe` are registered on Windows when their
 installation environment variables are set, or in WSL where PowerShell reads
-the Windows environment. For a Server Edition installed on Linux, use its
-`-linux` plugin: its local server is registered on Linux, including WSL, using
-the Linux executable path. Linux commands are not registered on Windows or
+the Windows environment. For a Server Edition or vVIRTUALtarget installed on
+Linux, use its `-linux` plugin: its local server is registered on Linux,
+including WSL, using the Linux executable path. Linux commands are not registered on Windows or
 macOS.
 
 OpenCode plugins cannot register agents, so each plugin copies its agents, with OpenCode permissions in place of their `tools:` list, into the `agents` folder under your OpenCode configuration directory (`~/.config/opencode/agents/` or `$XDG_CONFIG_HOME/opencode/agents/`) when OpenCode starts. The copies are tracked in `.<plugin>-agents.json` in that folder: updates replace only unmodified copies, agents removed from the plugin are deleted, and an agent file you created or edited is never overwritten. To customise an agent, copy it under a new name.
@@ -312,6 +328,7 @@ OpenCode plugins cannot register agents, so each plugin copies its agents, with 
 
 Run `opencode plugin list` to check that the plugins are loaded. Then start OpenCode and verify the servers for your installed plugins:
 
+- **CANoe 21:** `vector-canoe` and `vector-ai-knowledge`.
 - **CANoe 20 SP2:** `vector-canoe` and the included `vector-canoe-docs` server.
   This plugin does not register a server named `vector-ai-knowledge`.
 - **Other plugins:** the MCP servers listed on their product pages, including
@@ -333,7 +350,7 @@ Then restart OpenCode, so the agents are refreshed as well.
 Remove the plugin with the same specifier you installed it with (`opencode plugin list` shows it), for example:
 
 ```sh
-opencode plugin remove 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/canoe-core/20.2'
+opencode plugin remove 'git+https://github.com/vectorgrp/vector-ai-marketplace.git#main::path:plugins/canoe-core/21'
 ```
 
 Remove it first: as long as the plugin is registered, it copies its agents again when OpenCode starts. The copied agents stay behind: delete the copied agent files and the `.<plugin>-agents.json` files from the `agents` folder if you no longer need them. Also delete them before you go back to an older version of a plugin: the older version keeps the agents of the newer one. For the same reason, with two versions of a plugin installed side by side, both use the agents of the newer version.

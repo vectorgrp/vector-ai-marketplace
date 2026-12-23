@@ -1,0 +1,118 @@
+{
+  "canoe-analysis-window-marker": {
+    "name": "canoe-analysis-window-marker",
+    "description": "Set or show markers in CANoe analysis windows, e.g. Trace, Graphics, Graphs, State Tracker, Network Tracker."
+  },
+  "canoe-can-error-analysis": {
+    "name": "canoe-can-error-analysis",
+    "description": "Root-cause analysis of CAN error frames (TxErr/RxErr) from the CANoe Protocol Monitor. Use for missampling, sample-point/bit-timing issues, or cross-network error correlation. Explains how to correctly interpret error position and BRS/ESI/DLC flag validity."
+  },
+  "canoe-can-statistics": {
+    "name": "canoe-can-statistics",
+    "description": "Use when: assessing whether a CAN bus is working correctly, or analyzing CAN bus statistics from CANoe — bus load, error frames, bursts, controller state, or the per-node breakdown of a CAN channel."
+  },
+  "canoe-capl-coding": {
+    "name": "canoe-capl-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL for Vector CANoe/CANalyzer, including .can/.cin files, event procedures, timers, messages, system variables, diagnostics, test modules and test units, simulation nodes, vCDL distributed objects, EthernetPacket logic, CAPL compile/runtime errors, signal access with $-notation, or CAN/LIN/FlexRay/Ethernet bus simulation. Do not use for generic C/C++ unless the task is specifically CAPL, and do not use for CAPL 2 (`.capl`) — that is `canoe-capl2-coding`."
+  },
+  "canoe-capl2-coding": {
+    "name": "canoe-capl2-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL 2 for Vector CANoe/CANalyzer — `.capl` files with modules, classes, interfaces, generics, optionals, pattern matching, exceptions, `async`/`await`, units and quantities, lists/maps/slices, event handlers (`on start`, `on timer`, `on cyclic_timer`, `on sysvar_change`, `on value_change`, `on fct_called`, `on can::frame`), test cases in test units, CAPL 2 compile errors, or interop with CAPL 1 (`.can`/`.cin`) and native `.vmodule` libraries. Do NOT use for classic CAPL (`.can`, `.cin`) — that is `canoe-capl-coding` — and not for generic C#/Swift/Rust even though CAPL 2 borrows from them."
+  },
+  "canoe-config-summary": {
+    "name": "canoe-config-summary",
+    "description": "Generates a structured overview of the currently open CANoe configuration. Use this skill whenever the user asks for an overview/summary.\n"
+  },
+  "canoe-csharp-coding": {
+    "name": "canoe-csharp-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring C# .NET programs for Vector CANoe, including application models, simulation nodes, test units, snippets, event procedures, timers, signals, system variables, distributed objects, wait points, and .NET API usage. Do not use for generic C# unless the task is specifically targeting the CANoe .NET API."
+  },
+  "canoe-data-model": {
+    "name": "canoe-data-model",
+    "description": "Describe data model elements with the Simulation/DataModel functions ResolveSymbol, FindDataModelNodes and GetDataModelNode - interfaces, data types (structs, arrays, enums), encodings and units, named constants, virtual networks, distributed objects (DOs), DO references and containers, and system variables. Use this skill whenever a task needs the data type, direction (provided or consumed), writability, reverse state, encoding, unit, enum literals, struct layout, container size or declaring vCDL file of a FunctionBus element - for example before code writes a DO member, when a CAPL access needs a representation specifier, or when the user asks which objects implement an interface. Use it after canoe-symbol-lookup hands a FunctionBus symbol off, and directly for interfaces, data types and encodings. Not for network signals or diagnostics."
+  },
+  "canoe-diagnostics-sovd-create-test": {
+    "name": "canoe-diagnostics-sovd-create-test",
+    "description": "Use when creating or extending a SOVD diagnostic test in CANoe: sending SOVD requests to an ECU and evaluating the responses, implemented as CAPL test cases in a YAML Test Unit. Not for UDS diagnostic tests."
+  },
+  "canoe-diagnostics-uds-configure-diagnostic-description": {
+    "name": "canoe-diagnostics-uds-configure-diagnostic-description",
+    "description": "Use when adding, assigning, replacing or removing a diagnostic description (CDD, ODX/PDX, MDX, RDX, Basic/Standard Diagnostic Description) at a CANoe network, when a test or simulation fails due to the setup, or no diagnostic communication happens."
+  },
+  "canoe-diagnostics-uds-create-ecu-simulation": {
+    "name": "canoe-diagnostics-uds-create-ecu-simulation",
+    "description": "Use when creating or extending a UDS diagnostic ECU simulation in CANoe: a CAPL simulation node that receives diagnostic requests and sends responses. Not for diagnostic tests or SOVD ECU simulations."
+  },
+  "canoe-diagnostics-uds-create-test": {
+    "name": "canoe-diagnostics-uds-create-test",
+    "description": "Use when creating or extending a UDS diagnostic test in CANoe: sending diagnostic requests and evaluating the responses, implemented as CAPL test cases in a YAML Test Unit. Not for ECU simulations or SOVD tests."
+  },
+  "canoe-discovery": {
+    "name": "canoe-discovery",
+    "description": "Onboarding for a loaded CANoe configuration. Inventories the available agents, skills, and MCP tools, reads the config, and proposes concrete workflows to run and questions to ask. Use when the user asks what they can do with the config, wants to get started, or asks where to begin.\n"
+  },
+  "canoe-graphics-graphs-windows": {
+    "name": "canoe-graphics-graphs-windows",
+    "description": "Configure CANoe Graphics (old) and Graphs – YT (new) windows - add or hide signals, common axes, YT/XY and display modes - and evaluate the signal course shown in them: when a value is reached or crossed, minimum/maximum, value at a given time. Use when the user wants to plot or visually track signals, or asks about a signal's course in the last measurement. For an event, message or text in the Trace, use canoe-trace-search."
+  },
+  "canoe-j1939-filter-syntax": {
+    "name": "canoe-j1939-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for J1939 via CreateFilter. Use when building or validating J1939 filters (PGN, Source/Destination Address, Name as node fallback, OR/AND combinators) to avoid silent failures or wrong results."
+  },
+  "canoe-loggingfile": {
+    "name": "canoe-loggingfile",
+    "description": "Inspect, discover, and analyze logging file contents (BLF/MF4/ASC/PCAP/PCAPNG/GLX/TTL/CLF/KME/VSB): metadata, databases, message-/signal-inventory, top messages/channels, values/patterns, and traffic/anomaly summaries. Use whenever the user asks anything about what a logging file contains. Delegates conversion/filtering/time-slicing to canoe-loggingfile-conversion."
+  },
+  "canoe-loggingfile-conversion": {
+    "name": "canoe-loggingfile-conversion",
+    "description": "Run logging file conversions. Input formats: ASC, BLF, MF4, PCAP, PCAPNG, GLX, TTL, CLF, KME, VSB (frame-based or frame parts of mixed files). Output formats: ASC, BLF, CSV, MAT, MF4, MDF, PCAP, PCAPNG, SIG. Supports n->n or n->1 workflows with optional filters and time settings; all outputs in an n->n run must use the same file format."
+  },
+  "canoe-panels": {
+    "name": "canoe-panels",
+    "description": "Extract information to panels within a loaded configuration and create panels, e.g. a panel for a message. Use this skill whenever the user asks something panel related."
+  },
+  "canoe-python-coding": {
+    "name": "canoe-python-coding",
+    "description": "Skill describing the CANoe Python API for interacting with CANoe through Python scripts, including simulating behaviour through application models, writing test units, and access to signals, system variables and distributed objects."
+  },
+  "canoe-rtps-filter-syntax": {
+    "name": "canoe-rtps-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for RTPS via CreateFilter. Use when building or validating RTPS filters (Name/Participant/Topic properties, OR/AND combinators) to avoid silent failures or wrong results."
+  },
+  "canoe-sdc-filter-syntax": {
+    "name": "canoe-sdc-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for SDC via CreateFilter. Use when building or validating SDC filters (Name of providers/consumers, Operation Handle, SDC Service ID, OR/AND combinators) to avoid silent failures or wrong results."
+  },
+  "canoe-simulation-setup": {
+    "name": "canoe-simulation-setup",
+    "description": "Set up and maintain CANoe simulation configurations. Use when adding or wiring networks, databases, nodes, gateways, node layers, or starting validation for a CANoe config."
+  },
+  "canoe-someip-filter-syntax": {
+    "name": "canoe-someip-filter-syntax",
+    "description": "Syntax rules for creating Protocol Monitor filters for SOME/IP via CreateFilter. Use when building or validating SOME/IP filters (Service/Event IDs, Consumer/Provider Nodes, OR/AND combinators) to avoid silent failures or wrong results."
+  },
+  "canoe-symbol-lookup": {
+    "name": "canoe-symbol-lookup",
+    "description": "Find the exact name of any symbol in a loaded CANoe configuration with Symbols_SearchSymbol - distributed objects (DOs) and their members, system variables (sysvars), namespaces, signals, frames, nodes, SOME/IP and diagnostic symbols - and read or write symbol values during a running measurement. Use this skill whenever a task needs the exact qualified name of a DO, member, sysvar or signal (for CAPL, C# or Python code, a panel, a test unit, a trace filter or any other setting), and whenever the user asks what something is called, gives only part of a name, asks what a namespace contains, or wants to read or set a value."
+  },
+  "canoe-testreport-analysis": {
+    "name": "canoe-testreport-analysis",
+    "description": "Use when: analyzing CANoe test reports (.vtestreport files), finding failing, erroneous or inconclusive tests, investigating test failures, adding comments or reassessing verdicts, navigating the test tree hierarchy, searching for activities or steps within test cases, summarizing test results."
+  },
+  "canoe-tests": {
+    "name": "canoe-tests",
+    "description": "Use when working with the CANoe Test node — creating or removing a test configuration, adding or removing test units, compiling them, or starting and stopping test execution — or when a .vtestunit.yaml or .vtesttree.yaml is written, read or edited: test tree, fixtures, parameterization, traceability, stimulation, sequential vs concurrent tests. Also triggers on informal phrasing such as \"run my tests\", \"compile the test units\", or \"write a test unit\"."
+  },
+  "canoe-trace-filtering": {
+    "name": "canoe-trace-filtering",
+    "description": "Skill for configuring the filters of Trace windows in CANoe through the CANoe MCP Server. Always read this skill before editing filters. Do not mistake with Protocol Monitor, which offers high level overview of communication for specific protocols."
+  },
+  "canoe-trace-search": {
+    "name": "canoe-trace-search",
+    "description": "Search a CANoe Trace window by text or by a symbol value condition and report the matched event or message. Not for the course of a signal in a graphics window (value crossed, minimum/maximum, value at a given time) - use canoe-graphics-graphs-windows for that."
+  },
+  "canoe-vcdl-coding": {
+    "name": "canoe-vcdl-coding",
+    "description": "Use when writing, reviewing, editing, importing, or validating vCDL (Vector Communication Description Language) .vcdl files for CANoe — namespaces, interfaces, distributed objects, data types (structs, enums, typedefs, arrays/lists, unions), constants, interface members and their direction, attributes, bindings, encodings, system variables, the preprocessor, and data-source import. Not for accessing vCDL symbols from CAPL, C#, or Python — use the matching coding skill."
+  }
+}

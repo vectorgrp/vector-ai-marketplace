@@ -1,0 +1,17 @@
+version: 2.4.0
+
+test-tree:
+  - test-fixture: VT7001A without load
+    capl-preparation: PrepareVT7001
+    capl-completion: RestoreVT7001
+    elements:
+      - capl-test-case: Identity
+        title: Module identity
+      - capl-test-case: InternalSupplyOut1
+        title: Internal supply 5 V on OUT1 (no load)
+      - capl-test-case: ActiveSwitchLatency
+        title: Latency of Active 0 -> 1 with 1 ms cycle
+      - capl-test-case: ShortCircuitWithoutSupply
+        title: Active = -1 with supply at 0 V
+      - capl-test-case: WriteReadBack
+        title: Read back of write variables

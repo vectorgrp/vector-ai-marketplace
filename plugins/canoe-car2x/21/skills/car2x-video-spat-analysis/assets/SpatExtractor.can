@@ -1,0 +1,227 @@
+/*@!Encoding:1252*/
+/*
+  SpatExtractor.can - dumps every decoded SPAT message of a replayed .blf to CSV, for
+  comparing the signalled traffic light phases against an intersection video.
+
+  SPAT is deeply nested (intersection -> state -> state_time_speed -> timing), so it is read
+  through the typed API_GetSPATParams() struct from ASNV_Template_SPAT.cin - the approach of
+  Vector's sample node DuT.can - instead of string token paths.
+
+  Unlike DuT.can there is no filter: one camera frame shows the vehicle light, the turn
+  arrow and the pedestrian light at once, and which signal group drives which lamp is
+  exactly what the analysis has to find out. Every intersection and every state is written.
+
+  Output (';'-separated):
+      time_ns;intersectionId;signalGroup;eventState;timingValid;minEndTime;maxEndTime;likelyTime
+
+    time_ns is C2xGetThisTimeNS(): the replay keeps the original recording timestamps, which
+    is the clock the .VideoSync file stamps its frames with.
+    eventState is the raw ASN.1 enum: 3 stop-And-Remain (red), 4 pre-Movement (red-amber),
+    5/6 permissive/protected-Movement-Allowed (green), 7/8 clearance (amber).
+    min/max/likelyTime are DSRC 0.1 s units within the hour, written unconverted.
+
+  SpatExtractor.ini (next to the configuration, section [SpatExtractor]) - written by the
+  caller before the measurement starts:
+      SpatPath          output CSV (fallback: spat_extract.csv in the configuration folder)
+      StopAfterSeconds  recording length + margin; the node stops the measurement then ("end")
+      IdleSeconds       only without StopAfterSeconds: stop this long after the last SPAT (12)
+      NoDataSeconds     stop if no SPAT at all arrived (120)
+      MaxSeconds        only without StopAfterSeconds: hard upper bound (900)
+  0 disables a check. Replay is real time and the measurement does not end with the logfile,
+  so the node ends it itself with stop(). All times are measurement time, which on a simulated
+  bus may run slower than the wall clock. The stop reason is part of the summary line written
+  at measurement stop ("stop=end|idle|noData|maxSeconds|external").
+*/
+
+includes
+{
+  #include "..\DataSources_Templates\ASNV_Template_BaseDatatypes.cin"
+  #include "..\DataSources_Templates\ASNV_Template_SPAT.cin"
+}
+
+variables
+{
+  enum VRegisterCallback
+  {
+    kRxIndication    = 0,
+    kPreTxIndication = 1
+  };
+
+  char  gSpatPath[256] = "spat_extract.csv";   // fallback, normally set via SpatExtractor.ini
+  dword gSpatFile = 0;
+
+  long  gSpatRows = 0;
+  long  gSpatMsgs = 0;
+  long  gDecodeErr = 0;
+
+  // Automatic stop, see header.
+  msTimer gWatchdog;
+  long  gStopAfterSeconds = 0;
+  long  gIdleSeconds      = 12;
+  long  gNoDataSeconds    = 120;
+  long  gMaxSeconds       = 900;
+  int64 gLastRxNS         = 0;
+  long  gStopping         = 0;
+  char  gStopReason[16]   = "external";
+}
+
+on start
+{
+  char configured[256];
+
+  if (getProfileString("SpatExtractor", "SpatPath", "", configured, elcount(configured), "SpatExtractor.ini") > 0)
+    strncpy(gSpatPath, configured, elcount(gSpatPath));
+
+  ReadStopSettings();
+  setTimerCyclic(gWatchdog, 1000);
+
+  gSpatFile = openFileWrite(gSpatPath, 0);
+  if (gSpatFile == 0)
+    write("SpatExtractor: CANNOT open <%s>", gSpatPath);
+  else
+    write("SpatExtractor: writing SPAT to <%s>", gSpatPath);
+
+  WriteLine("time_ns;intersectionId;signalGroup;eventState;timingValid;minEndTime;maxEndTime;likelyTime\n");
+
+  // One generic receive callback dispatched by BTP port, as in DuT.can. Registering per
+  // message name fails silently when the message is missing from the loaded database.
+  C2xRegisterCallback(kRxIndication, "OnRx");
+}
+
+// ---------------------------------------------------------------- automatic stop
+
+void ReadStopSettings()
+{
+  gStopAfterSeconds = getProfileInt("SpatExtractor", "StopAfterSeconds", gStopAfterSeconds, "SpatExtractor.ini");
+  gIdleSeconds      = getProfileInt("SpatExtractor", "IdleSeconds",      gIdleSeconds,      "SpatExtractor.ini");
+  gNoDataSeconds    = getProfileInt("SpatExtractor", "NoDataSeconds",    gNoDataSeconds,    "SpatExtractor.ini");
+  gMaxSeconds       = getProfileInt("SpatExtractor", "MaxSeconds",       gMaxSeconds,       "SpatExtractor.ini");
+  write("SpatExtractor: auto stop end=%ds idle=%ds noData=%ds max=%ds",
+        gStopAfterSeconds, gIdleSeconds, gNoDataSeconds, gMaxSeconds);
+}
+
+// True once 'seconds' (> 0) have passed since 'sinceNS'.
+long Elapsed(int64 nowNS, int64 sinceNS, long seconds)
+{
+  int64 limitNS;
+
+  if (seconds <= 0)
+    return 0;
+
+  limitNS = seconds;
+  limitNS = limitNS * 1000000000;
+  return (nowNS - sinceNS) >= limitNS;
+}
+
+void AutoStop(char reason[])
+{
+  if (gStopping)
+    return;
+  gStopping = 1;
+
+  cancelTimer(gWatchdog);
+  strncpy(gStopReason, reason, elcount(gStopReason));
+  write("SpatExtractor: stopping measurement (%s)", reason);
+  stop();
+}
+
+on timer gWatchdog
+{
+  int64 nowNS;
+
+  nowNS = timeNowNS();
+
+  if (Elapsed(nowNS, 0, gStopAfterSeconds))
+    AutoStop("end");
+  else if (gSpatMsgs == 0 && Elapsed(nowNS, 0, gNoDataSeconds))
+    AutoStop("noData");
+  else if (gStopAfterSeconds <= 0 && Elapsed(nowNS, 0, gMaxSeconds))
+    AutoStop("maxSeconds");
+  else if (gStopAfterSeconds <= 0 && gSpatMsgs > 0 && Elapsed(nowNS, gLastRxNS, gIdleSeconds))
+    AutoStop("idle");
+}
+
+void WriteLine(char line[])
+{
+  if (gSpatFile != 0)
+    filePutString(line, strlen(line), gSpatFile);
+}
+
+void OnRx(LONG channel, LONG dir, LONG radioChannel, LONG signalStrength, LONG sigQuality, LONG packet)
+{
+  struct SPAT spatPdu;
+
+  if (dir != RX)
+    return;
+  if (!C2xIsTokenAvailable(packet, "btp", "destination"))
+    return;
+  if (C2xGetTokenInt(packet, "btp", "destination") != 2004)   // 2004 = SPAT
+    return;
+
+  gSpatMsgs++;
+  gLastRxNS = timeNowNS();
+  if (!API_GetSPATParams(packet, spatPdu))
+    DumpSPAT(spatPdu);
+  else
+    gDecodeErr++;
+}
+
+/*
+  One row per signal group of every intersection in the message. state_time_speed[0] is the
+  current state; later entries are predicted future phases and not comparable to the camera.
+*/
+void DumpSPAT(struct SPAT spatPdu)
+{
+  char  line[512];
+  long  iInt;
+  long  iState;
+  long  minEndTime;
+  long  maxEndTime;
+  long  likelyTime;
+  long  timingValid;
+  long  intersectionId;
+  long  signalGroup;
+  long  eventState;
+
+  for (iInt = 0; iInt < spatPdu.spat.intersections.length; ++iInt)
+  {
+    for (iState = 0; iState < spatPdu.spat.intersections.arrayValue[iInt].states.length; ++iState)
+    {
+      if (spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.length <= 0)
+        continue;
+
+      intersectionId = spatPdu.spat.intersections.arrayValue[iInt].id.id;
+      signalGroup = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].signalGroup;
+      eventState = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].eventState;
+      timingValid = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.isValidFlag;
+      minEndTime = -1;
+      maxEndTime = -1;
+      likelyTime = -1;
+
+      if (timingValid)
+      {
+        minEndTime = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.minEndTime;
+        if (spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.maxEndTime.isValidFlag)
+          maxEndTime = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.maxEndTime.value;
+        if (spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.likelyTime.isValidFlag)
+          likelyTime = spatPdu.spat.intersections.arrayValue[iInt].states.arrayValue[iState].state_time_speed.arrayValue[0].timing.likelyTime.value;
+      }
+
+      snprintf(line, elcount(line), "%I64d;%d;%d;%d;%d;%d;%d;%d\n",
+               C2xGetThisTimeNS(), intersectionId, signalGroup, eventState,
+               timingValid, minEndTime, maxEndTime, likelyTime);
+      WriteLine(line);
+      gSpatRows++;
+    }
+  }
+}
+
+on stopMeasurement
+{
+  // An empty CSV has many causes; these counters separate "no SPAT in the log" from
+  // "SPAT present but not decodable" (the latter: see the template size patch).
+  write("SpatExtractor: SPAT msgs=%d rows=%d, decode errors=%d, stop=%s", gSpatMsgs, gSpatRows, gDecodeErr, gStopReason);
+
+  if (gSpatFile != 0)
+    fileClose(gSpatFile);
+}

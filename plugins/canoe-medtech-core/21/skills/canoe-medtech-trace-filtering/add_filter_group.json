@@ -1,0 +1,20 @@
+{
+  "filterGroup": {
+    "name": "<descriptive name>",
+    "active": true,
+    "filters": [{
+      "active": true,
+      "filterType": "pass",
+      "conditions": [{
+        "conditionType": "<type>",
+        "conditionParameters": { "<param1>": "<value1>" },
+        "valueFilter": {
+          "composition": "and",
+          "conditions": [
+            { "value": "<value>", "relation": "<relation>", "upperValue": "<valueForRelationInterval>" }
+          ]
+        }
+      }]
+    }]
+  }
+}

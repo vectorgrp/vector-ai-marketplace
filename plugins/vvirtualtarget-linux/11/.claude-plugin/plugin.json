@@ -1,0 +1,12 @@
+{
+  "name": "vvirtualtarget-11-linux",
+  "description": "Linux version of vvirtualtarget-11. Plugin with skills for working with vVIRTUALtarget: building virtual ECUs, converting .vttproj to .vttmake and updating an A2L file after each build.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "canoe-medtech-se-capl-coding": {
+    "name": "canoe-medtech-se-capl-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL for Vector CANoe Server Edition, including .can/.cin files, event procedures, timers, messages, system variables, test units, simulation nodes, vCDL distributed objects, EthernetPacket logic, signal access with $-notation, or CAN/LIN/FlexRay/Ethernet bus simulation. Do not use for generic C/C++ unless the task is specifically CAPL, and do not use for CAPL 2 (`.capl`) — that is `canoe-medtech-se-capl2-coding`."
+  },
+  "canoe-medtech-se-capl2-coding": {
+    "name": "canoe-medtech-se-capl2-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring CAPL 2 for Vector CANoe Server Edition — `.capl` files with modules, classes, interfaces, generics, optionals, pattern matching, exceptions, `async`/`await`, units and quantities, lists/maps/slices, event handlers (`on start`, `on timer`, `on cyclic_timer`, `on sysvar_change`, `on value_change`, `on fct_called`, `on can::frame`), test cases in test units, CAPL 2 build errors, or interop with CAPL 1 (`.can`/`.cin`) and native `.vmodule` libraries. Do NOT use for classic CAPL (`.can`, `.cin`) — that is `canoe-medtech-se-capl-coding` — and not for generic C#/Swift/Rust even though CAPL 2 borrows from them."
+  },
+  "canoe-medtech-se-config-summary": {
+    "name": "canoe-medtech-se-config-summary",
+    "description": "Generates a structured overview of a CANoe MedTech Server Edition project: the networks, application models, simulation nodes, datasources and scenarios of its venvironment.yaml files, and its test units. Use whenever the user asks for an overview, summary or description of a project, configuration or environment (e.g. \"give me an overview of this project\"), even if it is not opened yet. Not for summarizing test results or .vtestreport files."
+  },
+  "canoe-medtech-se-csharp-coding": {
+    "name": "canoe-medtech-se-csharp-coding",
+    "description": "Use this skill when writing, reviewing, debugging, or refactoring C# .NET programs for Vector CANoe Server Edition, including application models, simulation nodes, test units, event procedures, timers, signals, system variables, distributed objects, wait points, and the CANoe SE .NET API. Do not use for generic C# unless the task is specifically targeting the CANoe SE .NET API."
+  },
+  "canoe-medtech-se-discovery": {
+    "name": "canoe-medtech-se-discovery",
+    "description": "Onboarding for a loaded CANoe MedTech Server Edition configuration. Inventories the available agents, skills, and MCP tools, reads the config, and proposes concrete workflows to run and questions to ask. Use when the user asks what they can do with the config, wants to get started, or asks where to begin.\n"
+  },
+  "canoe-medtech-se-python-coding": {
+    "name": "canoe-medtech-se-python-coding",
+    "description": "Skill describing the CANoe Python API for interacting with CANoe MedTech Server Edition through Python scripts, including simulating behaviour through application models, writing test units, and access to signals, system variables and distributed objects."
+  },
+  "canoe-medtech-se-simulation-setup": {
+    "name": "canoe-medtech-se-simulation-setup",
+    "description": "Set up and maintain CANoe MedTech Server Edition simulation configurations. Use when adding or wiring networks, databases, nodes, gateways, node layers (modeling libraries), or starting validation for a CANoe MedTech Server Edition environment."
+  },
+  "canoe-medtech-se-symbol-lookup": {
+    "name": "canoe-medtech-se-symbol-lookup",
+    "description": "Find the exact path and metadata of any symbol in a built CANoe MedTech Server Edition configuration with Symbol_Search and Symbol_Resolve - signals, distributed object (DO) members, system variables (sysvars), nodes, frames and PDUs. Use this skill whenever a task needs the exact path of a symbol for CAPL, C# or Python code, a test unit, or any other setting, and whenever the user asks what something is called, gives only part of a name, or asks what a namespace or node contains. Never invent a symbol path. Needs a build from Configuration_Build; CANoe MedTech Server Edition has no live read or write of a running measurement's values."
+  },
+  "canoe-medtech-se-testreport-analysis": {
+    "name": "canoe-medtech-se-testreport-analysis",
+    "description": "Load before any TestReport_* call. Use whenever the user names a .vtestreport file or asks to analyze, inspect or summarize test results: which tests or steps failed and why, failing, erroneous or inconclusive tests, adding comments or reassessing verdicts, navigating the test tree, searching activities or steps within test cases."
+  },
+  "canoe-medtech-se-tests": {
+    "name": "canoe-medtech-se-tests",
+    "description": "Use to build and run CANoe MedTech Server Edition test units — opening a project, selecting the environment, scenario and test units (Configuration_Create), building them, running them (Execute_TestRun or the Instance_* tools) and reading verdicts — or when a .vtestunit.yaml or .vtesttree.yaml is written, read or edited: test tree, fixtures, parameterization, traceability, stimulation, sequential vs concurrent tests. Also triggers on informal phrasing such as \"run my tests\", \"build the test units\", or \"write a test unit\"."
+  },
+  "canoe-medtech-se-vcdl-coding": {
+    "name": "canoe-medtech-se-vcdl-coding",
+    "description": "Use when writing, reviewing, editing, importing, or validating vCDL (Vector Communication Description Language) .vcdl files for CANoe MedTech Server Edition — namespaces, interfaces, distributed objects, data types (structs, enums, typedefs, arrays/lists, unions), constants, interface members and their direction, attributes, bindings, encodings, system variables, the preprocessor, and data-source import. Not for accessing vCDL symbols from CAPL, C#, or Python — use the matching coding skill."
+  }
+}

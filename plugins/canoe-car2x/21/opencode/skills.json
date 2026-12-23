@@ -1,0 +1,14 @@
+{
+  "car2x-scenario-creation": {
+    "name": "car2x-scenario-creation",
+    "description": "Describes how to create Car2x V2X scenarios (.scn) readable and executable by the CANoe Scenario Editor.\nCar2x scenarios use the geodetic (WGS-84) coordinate system and model ITS stations that broadcast\nV2X messages (CAM, DENM, SREM in Europe; BSM in the US and China). Creation can be based on a text\nprompt, GNSS route logs (KML/GPX), recorded V2X bus logfiles (.blf), or an existing .scn file\n(scenario variation).\n"
+  },
+  "car2x-scenario-variation": {
+    "name": "car2x-scenario-variation",
+    "description": "Describes how to variate existing Car2x V2X scenarios (.scn) readable and executable by the CANoe\nScenario Editor. Variation is based on an existing .scn file (must be provided) and user input, e.g.\nchanging station speeds, offsets, routes, or V2X message parameters (DENM trigger time, CauseCode,\nSREM request parameters) across a series of variants. Use when the user wants variants of an existing\nCar2x scenario rather than a new one from scratch.\n"
+  },
+  "car2x-video-spat-analysis": {
+    "name": "car2x-video-spat-analysis",
+    "description": "Checks whether the traffic lights in an intersection video switch when the recorded SPAT\n(SignalPhaseAndTime) V2X messages say they do. Inputs are CANoe recordings: the V2X logfile\n(.blf) and the video (.avi + .VideoSync). Assigns every visible signal head to its SPAT signal\ngroup automatically and reports the delay of every lamp change. Use when the user wants to\ncompare an intersection video with SPAT, or asks whether a traffic light matches its V2X data.\nRegions: Europe (ETSI), US (SAE J2735) and China (CSAE 53).\n"
+  }
+}

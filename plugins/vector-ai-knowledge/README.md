@@ -15,7 +15,7 @@ Install `vector-ai-knowledge` together with the plugin for your product with the
 | --- | --- |
 | Depends on | – |
 | MCP server | `vector-ai-knowledge` (remote) |
-| Used by | `dyna4-11` |
+| Used by | `canoe-21-core`, `canalyzer-21-core`, `canoe-medtech-21-core`, `canoe-se-21-core`, `canoe-se-21-core-linux`, `canoe-medtech-se-21-core`, `canoe-medtech-se-21-core-linux`, `vteststudio-12`, `canoe-21-adas`, `canoe-21-car2x`, `vt-system-hardware-21`, `autosar-preprocessor-21`, `dyna4-11`, `vvirtualtarget-11`, `vvirtualtarget-11-linux` |
 
 ### Install commands
 

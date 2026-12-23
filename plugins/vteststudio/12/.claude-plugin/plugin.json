@@ -1,0 +1,15 @@
+{
+  "name": "vteststudio-12",
+  "description": "Plugin to connect with the vTESTstudio MCP Server, with skills for writing test code.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ],
+  "agents": [
+    "./agents/vteststudio-coding.md"
+  ]
+}

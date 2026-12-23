@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "vector-canoe-se": {
+      "type": "stdio",
+      "command": "/opt/vector/canoe-server-edition/net10.0/Vector.CANoe.SE.MCP.Server",
+      "args": []
+    }
+  }
+}

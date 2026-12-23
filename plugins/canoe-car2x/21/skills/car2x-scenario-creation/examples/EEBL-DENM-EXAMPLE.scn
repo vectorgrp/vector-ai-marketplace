@@ -1,0 +1,51 @@
+<scenario name="my scenario" simtime="0" simtimemax="9" coordinatesystem="geodetic" version="1.1" timelinezoom="1" hscrolloffset="0">
+  <routes>
+    <route name="ScenarioDefinitionRoute" color="16711680" width="3">
+      <points>
+        <point x="9,10686222298432" y="48,8271285039839" />
+        <point x="9,10116428311158" y="48,8266482086687" />
+      </points>
+      <stations>
+        <station name="DuT" offset="0" color="32768" trackingid="1" length="0" width="0" height="0" stationtype="Undefined" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="0" />
+            </keypoints>
+          </attribute>
+        </station>
+        <station name="Sender_EEBE" offset="100" color="255" trackingid="2" length="0" width="0" height="0" stationtype="Undefined" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="80" />
+              <keypoint time="4" value="80" />
+              <keypoint time="9" value="0" />
+            </keypoints>
+          </attribute>
+          <attribute name="Events_Vehicle_Events_DENM1" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+            <eventKey name="DENM" protocol="DENM" scope="EU" />
+            <keypoints>
+              <keypoint time="0" value="0" comment="DENM off" />
+              <keypoint time="4" value="1" comment="Vehicle_Events_DENM on" />
+            </keypoints>
+            <attribute name="CauseCode" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="99" comment="DangerousSituation" />
+              </keypoints>
+            </attribute>
+            <attribute name="SubCauseCode" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="1" comment="EmergencyElectronicBrakeEngaged" />
+              </keypoints>
+            </attribute>
+            <attribute name="ActionIdSequenceNumber" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="1" />
+              </keypoints>
+            </attribute>
+          </attribute>
+        </station>
+      </stations>
+    </route>
+  </routes>
+  <tapes />
+</scenario>

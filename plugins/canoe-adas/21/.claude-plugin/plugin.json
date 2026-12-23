@@ -1,0 +1,16 @@
+{
+  "name": "canoe-21-adas",
+  "description": "Agent and skills for working with CANoe.ADAS: scenario creation and variation, mapping and test automation.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "canoe-21-core",
+    "vector-ai-knowledge"
+  ],
+  "agents": [
+    "./agents/canoe-adas.md"
+  ]
+}

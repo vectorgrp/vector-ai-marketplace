@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-canoe-diva": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:CANOE_DIVA_HOME 'TestGenMCPProxy.exe')"
+      ]
+    }
+  }
+}

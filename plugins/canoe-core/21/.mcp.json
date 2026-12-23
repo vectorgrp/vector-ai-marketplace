@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-canoe": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:CANoe_InstallDir64 'Vector.CANalyzer.MCP.Proxy.exe') --useCANoe"
+      ]
+    }
+  }
+}

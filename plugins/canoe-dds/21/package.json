@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-21-dds",
+  "version": "1.0.0",
+  "description": "Skills for modeling DDS communication in CANoe with vCDL and the RTI Connext DDS binding: topics, QoS, IDL type mapping, network setup and troubleshooting.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

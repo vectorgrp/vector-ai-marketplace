@@ -1,0 +1,17 @@
+{
+  "name": "canoe-medtech-21-core",
+  "description": "Plugin to connect with the CANoe MedTech MCP Server and various skills for working with it.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ],
+  "agents": [
+    "./agents/canoe-medtech-coding.md",
+    "./agents/canoe-medtech-config.md",
+    "./agents/canoe-medtech-protocolmonitor-analyzer.md"
+  ]
+}

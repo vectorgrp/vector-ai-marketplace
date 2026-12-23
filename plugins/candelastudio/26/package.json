@@ -1,0 +1,10 @@
+{
+  "name": "opencode-candelastudio-26",
+  "version": "1.0.0",
+  "description": "Plugin to connect with the CANdelaStudio MCP Server.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

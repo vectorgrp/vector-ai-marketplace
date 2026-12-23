@@ -1,0 +1,18 @@
+{
+  "analyze-diva-failed-test-cases": {
+    "name": "analyze-diva-failed-test-cases",
+    "description": "Use when failed test cases in the DiVa report open in CANoe.DiVa should be analyzed and commented through the DiVa MCP server — collects all failed test cases not yet commented by AI at once, determines the probable root cause using linked requirements and existing user comments, detects cascading failures, groups identical root causes strictly, classifies them (ECU, specification, environment or other issue) and adds structured comments marked as AI-generated. Trigger when the user asks to analyze, triage or comment failed DiVa test cases or test results (\"analyze and comment the failed test cases\", \"comment on test case ID-231458\", \"analyze the failed test cases and comment on the result\")."
+  },
+  "configure-diva-dtc-stimuli": {
+    "name": "configure-diva-dtc-stimuli",
+    "description": "Use when DTC stimuli (set and reset criteria) of the project open in CANoe.DiVa should be configured automatically through the DiVa MCP server — learns from already configured DTCs, evaluates candidates derived from the Failure Type Byte (FTB) against the DTC description, network databases (DBC/ARXML/LIN), system variables and VT-System templates, skips unclear or duplicate fault causes and writes all configurations in one batch. A DTC stimulus describes how to reproduce the fault that sets a DTC during testing. Trigger when the user asks to configure or set DTC stimuli or DTC set/reset criteria for all, some or one DTC (\"configure the DTC stimuli\", \"set the set criteria for DTC 0x…\", \"configure DTC stimuli for all unconfigured DTCs\")."
+  },
+  "link-diva-requirements": {
+    "name": "link-diva-requirements",
+    "description": "Use when requirements loaded in the CANoe.DiVa project should be linked to the test cases of the DiVa report through the DiVa MCP server — coarse matching on the requirement and test case overviews, refinement of the candidates with their test steps, all links written in one batch; links only clear substantive correlations, precision over completeness. Trigger when the user asks to link, map or trace requirements to DiVa test cases or test results (\"link the requirements to the test cases\", \"link the requirements with the DiVa test cases\", \"link all matching requirements to test case XY\")."
+  },
+  "use-diva-mcp-server": {
+    "name": "use-diva-mcp-server",
+    "description": "Use when working with the project or report open in CANoe.DiVa through the DiVa MCP server tools — overview of its tools, resources and prompts, ad-hoc lookups (test case details, comments, linked requirements, DTC details and stimuli, bus signals, system variables, VT-System templates and channels), single edits, and undoing AI-generated comments, requirement links and DTC stimuli. Trigger when the user mentions the DiVa MCP server or its tools, the user asks to look something up in the open DiVa project or report via AI, or to remove AI comments, AI requirement links or AI DTC stimuli (\"show me DTC 0x…\", \"which comments does the report contain\", \"remove the AI comments again\")."
+  }
+}

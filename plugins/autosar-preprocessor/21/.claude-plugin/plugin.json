@@ -1,0 +1,12 @@
+{
+  "name": "autosar-preprocessor-21",
+  "description": "AI Plugin for working with Autosar Preprocessor.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ]
+}

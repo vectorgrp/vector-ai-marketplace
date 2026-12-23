@@ -1,0 +1,25 @@
+# VT System Write window notifications (52-xxxx)
+
+This is a selection of the most frequent notifications. For the complete list, search the CANoe help for "Write Window Notifications VT System", which is `Topics/CANoeCANalyzer/Windows/Write/WriteWindowNotifications/52VTSystem.htm`.
+
+| Notification | Meaning | Action |
+|---|---|---|
+| **52-0036**, **52-0044** | Communication with the VT System was disturbed, usually because the PC was blocked (USB device plugged in, heavy I/O, high CPU load). Settings may have been lost. | Reduce the host load and the number of fast cycle-time values. Resend settings, or restart the measurement. |
+| **52-0037** | A module left its operational state because of overtemperature, overvoltage, overcurrent, or a negative voltage at the VT1004 internal load. The measurement is stopped. | Check the load, the wiring and the thermal budget (for example the VT1004 limit of 30 W continuous for all channels). Let the module cool down, fix the cause, and restart. |
+| **52-0038** | The VT System was switched off during the measurement. | Check the power supply, then restart the measurement. |
+| **52-0045** | Initialization error. The configuration may be corrupt, or a start value violates a constraint. | Check the start values against the constraints. Re-create the module with *Adapt to Connected Modules*. |
+| **15-0060** (standalone mode) | Offline mode is not supported in standalone mode, so the configuration was switched to online. | Connect the hardware, or don't use standalone mode. |
+| **52-0067** | The Ethernet cable is in the wrong backplane port, or a module is faulty. | Connect the PC or VT6000 to the backplane's input port (right-hand RJ45 seen from the rear). Isolate the faulty module by removing modules one at a time while the rack is powered off. |
+| **52-0090** | The firmware of a module must be updated. | Update the firmware with the VT System Firmware Updater (see the SKILL). |
+| **52-0112**, **52-0113** | A cycle time below 1 ms is configured, but Extended Real Time is not active. | Activate ERT on the VT6000 and in CANoe, or raise the cycle time to at least 1 ms. |
+
+## Messages without a number (seen at measurement start)
+
+| Message | Meaning | Action |
+|---|---|---|
+| `VT System: Error occurred while starting measurement` followed by `Connected module does not match the corresponding configured module. Improper types.` and `(Configured module type) 'VT7001A' != 'VT6104B' (Connected module type)` | The configured module list differs from the rack in order, type or number. The measurement does not start. The message names the first mismatch only. | Run *Adapt to Connected Modules…* (Hardware | VT System | Configuration), or set the missing modules offline. Then save: CANoe writes the matching `.vtcfg`. |
+| `VT System: Legacy software time synchronization should be used but is not activated. Activate legacy software synchronization for all devices in Vector Hardware Manager or use driver based synchronization configuration to solve the problem.` | The rack contains VT network interfaces (for example a VT6104B), and the time synchronization in the Vector Hardware Manager does not match what CANoe expects. The measurement still starts. Time stamp accuracy is affected; see the CANoe help "Time Synchronization" (VT System). | In the Vector Hardware Manager, configure the devices either for driver-based time synchronization (all VT network interfaces must support it, i.e. B variants) or set them to *Sw Sync Legacy*. The two methods exclude each other. Steps from the CANoe help (in one test the message was still shown after the user had set *Sw Sync Legacy* and restarted CANoe, with `[HWSync] Activated=0` in `can.ini`; the cause was not determined, so check that *Deploy* was done and that devices were replugged or the PC rebooted): open the Vector Hardware Manager, switch to the configuration view, choose *Infrastructure Time Sync Configuration*; for legacy software sync activate *Sw Sync Legacy* on the **Standard PC** and only the input connector *Sw Sync Legacy* on every other device; the view must show no red exclamation mark; click *Deploy*; in CANoe's *Network Hardware Configuration* deactivate hardware-based time synchronization. After changes, reboot or unplug and replug the devices (Vector knowledge base KB0017708). With working driver-based sync, the Write window shows `VT System: Driver-based time synchronization is active` at measurement start. |
+| `Timer Wait fails with error 1` and `Parallelization - Too many timeouts of timer events (1)` | Can appear together with the time synchronization message above and the software timer fallback. Likely cause: no suitable hardware timer source. | Fix the time synchronization first, then check whether the message remains. |
+| `Parallelization - Using Software timer for timer event generation. No suitable hardware timer source configured.` | Information only. | None. |
+
+**Constraint violations** show up as a Write window error when a relay is about to switch. The value is not sent. The CAPL function or value write fails, and functions typically return −3.

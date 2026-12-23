@@ -1,0 +1,12 @@
+{
+  "name": "canoe-21-dds",
+  "description": "Skills for modeling DDS communication in CANoe with vCDL and the RTI Connext DDS binding: topics, QoS, IDL type mapping, network setup and troubleshooting.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "canoe-21-core"
+  ]
+}

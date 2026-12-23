@@ -1,0 +1,5 @@
+version: 3.0.0
+
+sequential-tests:
+  - source-file-path: VT7001.vtesttree.yaml
+  - source-file-path: VT7001.can

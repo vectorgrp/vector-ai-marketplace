@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-21-core",
+  "version": "1.0.0",
+  "description": "Plugin to connect with the CANoe MCP Server and various skills for working with it.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "canoe-21-core",
+  "description": "Plugin to connect with the CANoe MCP Server and various skills for working with it.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ]
+}

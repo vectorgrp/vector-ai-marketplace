@@ -1,0 +1,358 @@
+/*@!Encoding:1252*/
+/*
+  SpatExtractorUsCn.can - SPAT to CSV for US (SAE J2735) and China (CSAE 53 / CSAE 157)
+  recordings. Counterpart of SpatExtractor.can (EU / ETSI), same purpose: every decoded SPAT
+  message of a replayed .blf is written to CSV for the comparison with an intersection video.
+
+  Why a separate node: the EU node reads the typed struct of the EU template and filters on
+  BTP port 2004 - neither exists in a US or CN configuration. Here the message is received by
+  its database name "SPAT" (like Vector's CN sample node SPATTester.can) and read through
+  token paths, so one node serves both regions. Which layout a message has decides the region:
+      US  value.signalPhaseAndTimingMessage.intersections.[i].states.[j].state_time_speed.[0]
+          (MessageFrame wrapper, path as in the getters of the US ASNV_Template_SPAT.cin)
+      CN  spatFrame.intersections.[i].phases.[j].phaseStates.[k]
+          (path as in SPATTester.can and the CN ASNV_Template_SPAT.cin)
+
+  Output (';'-separated):
+      time_ns;intersectionId;signalGroup;eventState;timingValid;minEndTime;maxEndTime;likelyTime;region;light;states
+
+    The first 8 columns mean the same as in the EU CSV.
+    US: eventState = J2735 MovementPhaseState (same enum as ETSI), light = -1, states empty.
+        minEndTime/maxEndTime/likelyTime: 0.1 s units within the hour, unconverted.
+    CN: eventState = -1, light = CSAE LightState of the CURRENT phase state, raw:
+          0 unavailable, 1 dark, 2 flashing_red, 3 red, 4 flashing_green,
+          5 permissive_green, 6 protected_green, 7 yellow, 8 flashing_yellow
+        A CN phase lists its whole cycle in phaseStates; the current entry is the one whose
+        counting.startTime is 0 (the others start later). A phase with a single entry and
+        no timing (seen in real CN logs) has only that one state -> it is the current one.
+        Otherwise no current entry -> light = -1.
+        minEndTime/maxEndTime/likelyTime of the current entry: count-down in 0.1 s.
+        states = every phaseState as light/startTime/likelyEndTime, '|'-separated.
+    signalGroup is the CN phase id.
+
+  SpatExtractor.ini (next to the configuration, section [SpatExtractor]) - written by the
+  caller before the measurement starts. Same entries and automatic stop as SpatExtractor.can:
+  SpatPath, StopAfterSeconds, IdleSeconds, NoDataSeconds, MaxSeconds.
+*/
+
+variables
+{
+  enum VRegisterCallback
+  {
+    kRxIndication    = 0,
+    kPreTxIndication = 1
+  };
+
+  char  gSpatPath[256] = "spat_extract.csv";   // fallback, normally set via SpatExtractor.ini
+  dword gSpatFile = 0;
+
+  long  gSpatRows = 0;
+  long  gSpatMsgs = 0;
+  long  gDecodeErr = 0;
+  long  gMsgsUS = 0;
+  long  gMsgsCN = 0;
+  long  gNoCurrentCN = 0;
+
+  // Automatic stop, see SpatExtractor.can.
+  msTimer gWatchdog;
+  long  gStopAfterSeconds = 0;
+  long  gIdleSeconds      = 12;
+  long  gNoDataSeconds    = 120;
+  long  gMaxSeconds       = 900;
+  int64 gLastRxNS         = 0;
+  long  gStopping         = 0;
+  char  gStopReason[16]   = "external";
+}
+
+on start
+{
+  char configured[256];
+  long rc;
+
+  if (getProfileString("SpatExtractor", "SpatPath", "", configured, elcount(configured), "SpatExtractor.ini") > 0)
+    strncpy(gSpatPath, configured, elcount(gSpatPath));
+
+  ReadStopSettings();
+  setTimerCyclic(gWatchdog, 1000);
+
+  gSpatFile = openFileWrite(gSpatPath, 0);
+  if (gSpatFile == 0)
+    write("SpatExtractor: CANNOT open <%s>", gSpatPath);
+  else
+    write("SpatExtractor: writing SPAT to <%s>", gSpatPath);
+
+  WriteLine("time_ns;intersectionId;signalGroup;eventState;timingValid;minEndTime;maxEndTime;likelyTime;region;light;states\n");
+
+  // Registration by name fails when the configuration has no "SPAT" message (e.g. an EU
+  // configuration). That must not stay silent: it would look like a log without SPAT.
+  rc = C2xRegisterCallback(kRxIndication, "OnRxSPAT", "SPAT");
+  if (rc != 0)
+    write("SpatExtractor: NOT registered for <SPAT> - error %d (no US/CN SPAT in this configuration?)", rc);
+}
+
+// ---------------------------------------------------------------- automatic stop
+
+void ReadStopSettings()
+{
+  gStopAfterSeconds = getProfileInt("SpatExtractor", "StopAfterSeconds", gStopAfterSeconds, "SpatExtractor.ini");
+  gIdleSeconds      = getProfileInt("SpatExtractor", "IdleSeconds",      gIdleSeconds,      "SpatExtractor.ini");
+  gNoDataSeconds    = getProfileInt("SpatExtractor", "NoDataSeconds",    gNoDataSeconds,    "SpatExtractor.ini");
+  gMaxSeconds       = getProfileInt("SpatExtractor", "MaxSeconds",       gMaxSeconds,       "SpatExtractor.ini");
+  write("SpatExtractor: auto stop end=%ds idle=%ds noData=%ds max=%ds",
+        gStopAfterSeconds, gIdleSeconds, gNoDataSeconds, gMaxSeconds);
+}
+
+// True once 'seconds' (> 0) have passed since 'sinceNS'.
+long Elapsed(int64 nowNS, int64 sinceNS, long seconds)
+{
+  int64 limitNS;
+
+  if (seconds <= 0)
+    return 0;
+
+  limitNS = seconds;
+  limitNS = limitNS * 1000000000;
+  return (nowNS - sinceNS) >= limitNS;
+}
+
+void AutoStop(char reason[])
+{
+  if (gStopping)
+    return;
+  gStopping = 1;
+
+  cancelTimer(gWatchdog);
+  strncpy(gStopReason, reason, elcount(gStopReason));
+  write("SpatExtractor: stopping measurement (%s)", reason);
+  stop();
+}
+
+on timer gWatchdog
+{
+  int64 nowNS;
+
+  nowNS = timeNowNS();
+
+  if (Elapsed(nowNS, 0, gStopAfterSeconds))
+    AutoStop("end");
+  else if (gSpatMsgs == 0 && Elapsed(nowNS, 0, gNoDataSeconds))
+    AutoStop("noData");
+  else if (gStopAfterSeconds <= 0 && Elapsed(nowNS, 0, gMaxSeconds))
+    AutoStop("maxSeconds");
+  else if (gStopAfterSeconds <= 0 && gSpatMsgs > 0 && Elapsed(nowNS, gLastRxNS, gIdleSeconds))
+    AutoStop("idle");
+}
+
+void WriteLine(char line[])
+{
+  if (gSpatFile != 0)
+    filePutString(line, strlen(line), gSpatFile);
+}
+
+long Tok(long packet, char path[])
+{
+  return C2xGetTokenInt(packet, "SPAT", path);
+}
+
+long Has(long packet, char path[])
+{
+  return C2xIsTokenAvailable(packet, "SPAT", path);
+}
+
+void OnRxSPAT(LONG channel, LONG dir, LONG radioChannel, LONG signalStrength, LONG sigQuality, LONG packet)
+{
+  if (dir != RX)
+    return;
+
+  gSpatMsgs++;
+  gLastRxNS = timeNowNS();
+  if (Has(packet, "value.signalPhaseAndTimingMessage.intersections.[0].id.id"))
+  {
+    gMsgsUS++;
+    DumpUS(packet);
+  }
+  else if (Has(packet, "spatFrame.intersections.[0].intersectionId.id"))
+  {
+    gMsgsCN++;
+    DumpCN(packet);
+  }
+  else
+    gDecodeErr++;
+}
+
+// ---------------------------------------------------------------- US (SAE J2735)
+// state_time_speed.[0] is the current state; later entries are predictions.
+void DumpUS(long packet)
+{
+  char  base[300];
+  char  p[400];
+  char  line[512];
+  long  i;
+  long  j;
+  long  intersectionId;
+  long  signalGroup;
+  long  eventState;
+  long  timingValid;
+  long  minEndTime;
+  long  maxEndTime;
+  long  likelyTime;
+
+  for (i = 0; ; ++i)
+  {
+    snprintf(p, elcount(p), "value.signalPhaseAndTimingMessage.intersections.[%d].id.id", i);
+    if (!Has(packet, p))
+      break;
+    intersectionId = Tok(packet, p);
+
+    for (j = 0; ; ++j)
+    {
+      snprintf(base, elcount(base), "value.signalPhaseAndTimingMessage.intersections.[%d].states.[%d]", i, j);
+      snprintf(p, elcount(p), "%s.signalGroup", base);
+      if (!Has(packet, p))
+        break;
+      signalGroup = Tok(packet, p);
+
+      snprintf(p, elcount(p), "%s.state_time_speed.[0].eventState", base);
+      if (!Has(packet, p))
+        continue;
+      eventState = Tok(packet, p);
+
+      minEndTime = -1;
+      maxEndTime = -1;
+      likelyTime = -1;
+      snprintf(p, elcount(p), "%s.state_time_speed.[0].timing", base);
+      timingValid = 0;
+      if (Has(packet, p))
+        timingValid = 1;
+      if (timingValid)
+      {
+        snprintf(p, elcount(p), "%s.state_time_speed.[0].timing.minEndTime", base);
+        if (Has(packet, p)) minEndTime = Tok(packet, p);
+        snprintf(p, elcount(p), "%s.state_time_speed.[0].timing.maxEndTime", base);
+        if (Has(packet, p)) maxEndTime = Tok(packet, p);
+        snprintf(p, elcount(p), "%s.state_time_speed.[0].timing.likelyTime", base);
+        if (Has(packet, p)) likelyTime = Tok(packet, p);
+      }
+
+      snprintf(line, elcount(line), "%I64d;%d;%d;%d;%d;%d;%d;%d;US;-1;\n",
+               C2xGetThisTimeNS(), intersectionId, signalGroup, eventState,
+               timingValid, minEndTime, maxEndTime, likelyTime);
+      WriteLine(line);
+      gSpatRows++;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- CN (CSAE)
+void DumpCN(long packet)
+{
+  char  phase[300];
+  char  st[400];
+  char  p[500];
+  char  states[300];
+  char  item[40];
+  char  line[900];
+  long  i;
+  long  j;
+  long  k;
+  long  intersectionId;
+  long  phaseId;
+  long  light;
+  long  startTime;
+  long  endTime;
+  long  curLight;
+  long  curTiming;
+  long  curMin;
+  long  curMax;
+  long  curLikely;
+
+  for (i = 0; ; ++i)
+  {
+    snprintf(p, elcount(p), "spatFrame.intersections.[%d].intersectionId.id", i);
+    if (!Has(packet, p))
+      break;
+    intersectionId = Tok(packet, p);
+
+    for (j = 0; ; ++j)
+    {
+      snprintf(phase, elcount(phase), "spatFrame.intersections.[%d].phases.[%d]", i, j);
+      snprintf(p, elcount(p), "%s.id", phase);
+      if (!Has(packet, p))
+        break;
+      phaseId = Tok(packet, p);
+
+      curLight = -1;
+      curTiming = 0;
+      curMin = -1;
+      curMax = -1;
+      curLikely = -1;
+      states[0] = 0;
+
+      for (k = 0; ; ++k)
+      {
+        snprintf(st, elcount(st), "%s.phaseStates.[%d]", phase, k);
+        snprintf(p, elcount(p), "%s.light", st);
+        if (!Has(packet, p))
+          break;
+        light = Tok(packet, p);
+        startTime = -1;
+        endTime = -1;
+
+        // timing is a CHOICE: 0 = counting (relative count-down), 1 = utcTiming
+        snprintf(p, elcount(p), "%s.timing.counting.startTime", st);
+        if (Has(packet, p))
+        {
+          startTime = Tok(packet, p);
+          snprintf(p, elcount(p), "%s.timing.counting.likelyEndTime", st);
+          if (Has(packet, p)) endTime = Tok(packet, p);
+        }
+
+        if (curLight < 0 && startTime == 0)
+        {
+          curLight = light;
+          curTiming = 1;
+          curLikely = endTime;
+          snprintf(p, elcount(p), "%s.timing.counting.minEndTime", st);
+          if (Has(packet, p)) curMin = Tok(packet, p);
+          snprintf(p, elcount(p), "%s.timing.counting.maxEndTime", st);
+          if (Has(packet, p)) curMax = Tok(packet, p);
+        }
+
+        if (k > 0)
+          snprintf(item, elcount(item), "|%d/%d/%d", light, startTime, endTime);
+        else
+          snprintf(item, elcount(item), "%d/%d/%d", light, startTime, endTime);
+        if (strlen(states) + strlen(item) < elcount(states))
+          strncat(states, item, elcount(states));
+      }
+
+      if (curLight < 0 && k == 1)
+      {
+        snprintf(p, elcount(p), "%s.phaseStates.[0].timing", phase);
+        if (!Has(packet, p))
+        {
+          snprintf(p, elcount(p), "%s.phaseStates.[0].light", phase);
+          curLight = Tok(packet, p);
+        }
+      }
+      if (curLight < 0)
+        gNoCurrentCN++;
+
+      snprintf(line, elcount(line), "%I64d;%d;%d;-1;%d;%d;%d;%d;CN;%d;%s\n",
+               C2xGetThisTimeNS(), intersectionId, phaseId,
+               curTiming, curMin, curMax, curLikely, curLight, states);
+      WriteLine(line);
+      gSpatRows++;
+    }
+  }
+}
+
+on stopMeasurement
+{
+  // Same summary line as SpatExtractor.can, plus the region counters.
+  write("SpatExtractor: SPAT msgs=%d rows=%d, decode errors=%d, stop=%s (US=%d CN=%d, CN phases without current state=%d)",
+        gSpatMsgs, gSpatRows, gDecodeErr, gStopReason, gMsgsUS, gMsgsCN, gNoCurrentCN);
+
+  if (gSpatFile != 0)
+    fileClose(gSpatFile);
+}

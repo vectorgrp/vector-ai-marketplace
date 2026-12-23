@@ -1,0 +1,559 @@
+/*@!Encoding:1252*/
+/*
+  V2xExtractor.can — generic decoded-V2X dumper for the car2x-scenario-creation skill (bus logfile source).
+
+  Purpose
+    Replay a customer .blf offline in CANoe and write every decoded CAM / DENM / SREM
+    message to a plain CSV file, so that an agent can read it with ordinary file tools
+    and build a .scn from it. This bypasses both dead ends:
+      - Logging Blocks cannot write Car2x packets to ASCII ("only BLF format is supported").
+      - The MCP server cannot read events out of the Trace window.
+    Instead the ASN.1 fields are read at reception time via the CANoe Car2x CAPL API
+    (C2xRegisterCallback / C2xIsTokenAvailable / C2xGetTokenInt64), whose token paths are
+    exactly the field paths shown in the Trace window's Detail View.
+
+  Output format (long/tidy CSV, ';' separated, one field per line):
+    time_ns;msgType;station;msgIndex;field;value
+  Long format is used on purpose: optional ASN.1 fields simply do not appear instead of
+  producing ragged columns, and new fields can be added without breaking the parser.
+
+  Usage
+    1. Point an existing database-bound Car2x node of a region sample configuration at this
+       file (Simulation Setup), deactivate the other simulation nodes.
+    2. Add a Replay Block for the .blf to analyse on the Car2x network. Online mode.
+    3. Start the measurement. The node stops it by itself, see "Automatic stop".
+    4. Read the CSV at gOutputPath.
+
+  Automatic stop
+    Replay is real-time and the measurement does not end with the logfile, so the node ends
+    it itself with stop():
+      StopAfterSeconds (default    0) recording length + margin, written by the caller ("end").
+                                      Recommended: the idle check below cannot tell the end of
+                                      the log from a gap in the traffic.
+      IdleSeconds   (default   10) only without StopAfterSeconds: after the last received message,
+      NoDataSeconds (default   90) if not a single message arrived at all,
+      MaxSeconds    (default 1800) only without StopAfterSeconds: hard upper bound.
+    All are read from the same INI section; 0 disables a check. The reason is written
+    to the CSV as "#meta;...;stopReason;<reason>". A caller therefore only has to start the
+    measurement and wait until it is no longer running.
+
+  Output path
+    The path is NOT hardcoded. At measurement start it is read from `V2xExtractor.ini`
+    (section [V2xExtractor], entry OutputPath), which the caller writes next to the
+    configuration. CANoe resolves the relative filename through its usual file
+    search, which includes the configuration folder. If the file or entry is missing the
+    CSV is written as v2x_extract.csv into the configuration folder, so the node also
+    works standalone.
+    The resolved path is printed to the Write window - check it there if a run yields
+    no CSV.
+*/
+
+variables
+{
+  // Fallback only - normally overridden from V2xExtractor.ini, see ResolveOutputPath().
+  // Relative, so CANoe writes it into the configuration folder.
+  char  gOutputPath[256] = "v2x_extract.csv";
+  dword gFile = 0;
+  long  gMsgIndex = 0;
+
+  // Direction bookkeeping, see IsOwnTransmission().
+  long  gDirMask = 0;
+  long  gSkippedTx = 0;
+
+  // 1 while a Car2x receive callback is on the stack, see CurrentTimeNS().
+  long  gInCallback = 0;
+
+  // Automatic stop, see header. Overridable from V2xExtractor.ini.
+  msTimer gWatchdog;
+  long  gStopAfterSeconds = 0;
+  long  gIdleSeconds   = 10;
+  long  gNoDataSeconds = 90;
+  long  gMaxSeconds    = 1800;
+  int64 gLastRxNS      = 0;
+  long  gStopping      = 0;
+
+  // Nibble table for EmitStrAs(). Declared globally because CAPL does not allow an
+  // initialised array inside a function body.
+  char  gHexDigits[17] = "0123456789ABCDEF";
+}
+
+// Reads [V2xExtractor] OutputPath from V2xExtractor.ini next to the configuration. Keeping
+// the path out of the CAPL source means the driving script decides where the CSV goes; a
+// mismatch between the two used to make the script wait forever on a file that was never
+// written. getProfileString needs the filename explicitly - there is no implicit config INI.
+void ResolveOutputPath()
+{
+  char configured[256];
+
+  if (getProfileString("V2xExtractor", "OutputPath", "", configured, elcount(configured), "V2xExtractor.ini") > 0)
+    strncpy(gOutputPath, configured, elcount(gOutputPath));
+
+  gStopAfterSeconds = getProfileInt("V2xExtractor", "StopAfterSeconds", gStopAfterSeconds, "V2xExtractor.ini");
+  gIdleSeconds   = getProfileInt("V2xExtractor", "IdleSeconds",   gIdleSeconds,   "V2xExtractor.ini");
+  gNoDataSeconds = getProfileInt("V2xExtractor", "NoDataSeconds", gNoDataSeconds, "V2xExtractor.ini");
+  gMaxSeconds    = getProfileInt("V2xExtractor", "MaxSeconds",    gMaxSeconds,    "V2xExtractor.ini");
+}
+
+// ---------------------------------------------------------------- automatic stop
+
+// True once 'seconds' (> 0) have passed since 'sinceNS'.
+long Elapsed(int64 nowNS, int64 sinceNS, long seconds)
+{
+  int64 limitNS;
+
+  if (seconds <= 0)
+    return 0;
+
+  limitNS = seconds;
+  limitNS = limitNS * 1000000000;
+  return (nowNS - sinceNS) >= limitNS;
+}
+
+void AutoStop(char reason[])
+{
+  if (gStopping)
+    return;
+  gStopping = 1;
+
+  cancelTimer(gWatchdog);
+  gInCallback = 0;
+  EmitRaw("#meta", "-", "stopReason", reason);
+  write("V2xExtractor: stopping measurement (%s)", reason);
+  stop();
+}
+
+on timer gWatchdog
+{
+  int64 nowNS;
+
+  nowNS = timeNowNS();
+
+  if (Elapsed(nowNS, 0, gStopAfterSeconds))
+    AutoStop("end");
+  else if (gMsgIndex == 0 && Elapsed(nowNS, 0, gNoDataSeconds))
+    AutoStop("noData");
+  else if (gStopAfterSeconds <= 0 && Elapsed(nowNS, 0, gMaxSeconds))
+    AutoStop("maxSeconds");
+  else if (gStopAfterSeconds <= 0 && gMsgIndex > 0 && Elapsed(nowNS, gLastRxNS, gIdleSeconds))
+    AutoStop("idle");
+}
+
+// ---------------------------------------------------------------- direction filter
+
+/*
+  The extractor node is a regular Car2x simulation node. If its database node has cyclic
+  sending configured (true for the CN/US sample configurations this node is hosted in), the
+  Car2x Interaction Layer transmits its own messages - and the Receive Indication callback
+  sees them too. Those carry no payload from the log (station ID empty, position
+  'unavailable') and would both pollute the CSV and keep it growing forever, so the driving
+  script never detects the end of the replay.
+
+  CAPL uses dir 0 for received and 1 for transmitted events. Rather than trusting that
+  silently, every observed value is recorded as a bit in gDirMask and written to the CSV as
+  a #meta line. If a run ever comes back empty, that line shows which directions occurred.
+*/
+long IsOwnTransmission(long dir)
+{
+  gInCallback = 1;
+
+  if (dir >= 0 && dir < 31)
+    gDirMask |= (1 << dir);
+
+  if (dir == 0)
+  {
+    gLastRxNS = timeNowNS();
+    return 0;
+  }
+
+  gSkippedTx++;
+  return 1;
+}
+
+// ---------------------------------------------------------------- file helpers
+
+// C2xGetThisTimeNS() is only defined while a Car2x callback is executing; calling it from
+// on stopMeasurement (for the #meta lines) logs "Time not available" to the Write window for
+// every single line. Fall back to the measurement clock outside callbacks.
+int64 CurrentTimeNS()
+{
+  if (gInCallback)
+    return C2xGetThisTimeNS();
+
+  return timeNowNS();
+}
+
+void EmitRaw(char msgType[], char station[], char field[], char value[])
+{
+  char line[1024];
+
+  if (gFile == 0)
+    return;
+
+  snprintf(line, elcount(line), "%I64d;%s;%s;%d;%s;%s\n",
+           CurrentTimeNS(), msgType, station, gMsgIndex, field, value);
+  filePutString(line, strlen(line), gFile);
+}
+
+// Writes the token only if it is actually present in the message.
+// Optional ASN.1 fields are therefore simply absent from the CSV rather than being
+// reported as 0, which would be indistinguishable from a real zero value.
+void EmitInt(long packet, char msgType[], char tokenPath[], char station[])
+{
+  char value[64];
+  int64 v;
+
+  if (!C2xIsTokenAvailable(packet, msgType, tokenPath))
+    return;
+
+  v = C2xGetTokenInt64(packet, msgType, tokenPath);
+  snprintf(value, elcount(value), "%I64d", v);
+  EmitRaw(msgType, station, tokenPath, value);
+}
+
+void EmitStr(long packet, char msgType[], char tokenPath[], char station[])
+{
+  char value[256];
+
+  if (!C2xIsTokenAvailable(packet, msgType, tokenPath))
+    return;
+
+  C2xGetTokenString(packet, msgType, tokenPath, elcount(value), value);
+  EmitRaw(msgType, station, tokenPath, value);
+}
+
+// Same as EmitInt, but the CSV label differs from the database message name. The token API
+// needs the database name ("BasicSafetyMessage"), while the CSV should carry the short form
+// ("BSM") so the msgType column stays consistent with CAM / DENM / SREM.
+void EmitIntAs(long packet, char msgName[], char label[], char tokenPath[], char station[])
+{
+  char value[64];
+  int64 v;
+
+  if (!C2xIsTokenAvailable(packet, msgName, tokenPath))
+    return;
+
+  v = C2xGetTokenInt64(packet, msgName, tokenPath);
+  snprintf(value, elcount(value), "%I64d", v);
+  EmitRaw(label, station, tokenPath, value);
+}
+
+// Octet-string fields such as the BSM sender id have no meaningful integer reading, and
+// reading them as a string is unsafe: the US TemporaryID is four raw bytes, so the value can
+// contain the ';' separator, a newline or a NUL and would corrupt the CSV. The bytes are
+// therefore emitted as hex. The field name gets a "#hex" suffix so it is never confused with
+// the same token read as an integer.
+//
+// The token length is not known in advance; up to 32 bytes are requested and the return
+// value tells how many were actually copied.
+void EmitStrAs(long packet, char msgName[], char label[], char tokenPath[], char station[])
+{
+  // Note: do NOT name this buffer "raw" - that is a reserved word in CAPL and every line
+  // referencing it fails with a bare "parse error".
+  char octets[32];
+  char value[80];
+  char field[300];
+  long copied;
+  long i;
+  long b;
+
+  if (!C2xIsTokenAvailable(packet, msgName, tokenPath))
+    return;
+
+  copied = C2xGetTokenData(packet, msgName, tokenPath, elcount(octets), octets);
+  if (copied <= 0)
+    return;
+  if (copied > elcount(octets))
+    copied = elcount(octets);
+
+  // Hand-rolled hex conversion: feeding a buffer to snprintf as both source and destination
+  // is not reliable in CAPL.
+  for (i = 0; i < copied; i++)
+  {
+    b = octets[i] & 0xFF;
+    value[2 * i]     = gHexDigits[b >> 4];
+    value[2 * i + 1] = gHexDigits[b & 0x0F];
+  }
+  value[2 * copied] = 0;
+
+  snprintf(field, elcount(field), "%s#hex", tokenPath);
+  EmitRaw(label, station, field, value);
+}
+
+// C2xRegisterCallback returns 0 on success. A non-zero code almost always means the message
+// name is not known in the loaded database - for instance registering "BasicSafetyMessage"
+// in a configuration that only has the EU ASN.1 modules. Without this check that failure is
+// completely silent and only surfaces much later as an empty CSV, which is the same symptom
+// as half a dozen unrelated setup mistakes.
+void RegisterOrWarn(char callbackFunction[], char dbMessage[])
+{
+  long rc;
+  char rcText[300];
+  char errorTxt[256];
+
+  rc = C2xRegisterCallback(0, callbackFunction, dbMessage);   // 0 = Receive Indication
+  if (rc == 0)
+    write("V2xExtractor: registered %s for <%s>", callbackFunction, dbMessage);
+  else
+    write("V2xExtractor: NOT registered %s for <%s> - error %d (message unknown in database?)",
+          callbackFunction, dbMessage, rc);
+
+  // The Write window is not readable from outside CANoe, so the same information also goes
+  // into the CSV as a meta line. Without it, a configuration that cannot decode a message type
+  // is indistinguishable from a logfile that simply does not contain one.
+  // The numeric code alone is nearly useless - 46-0100 just means "general error" - so the
+  // human-readable text from CANoe is appended to it.
+  if (rc == 0)
+  {
+    snprintf(rcText, elcount(rcText), "0");
+  }
+  else
+  {
+    errorTxt[0] = 0;
+    C2xGetLastErrorText(elcount(errorTxt), errorTxt);
+    snprintf(rcText, elcount(rcText), "%d (%s)", rc, errorTxt);
+  }
+  EmitRaw("#meta", "-", dbMessage, rcText);
+}
+
+void GetStation(long packet, char station[], long stationSize)
+{
+  long stationHandle;
+
+  stationHandle = C2xGetStationHandle(packet);
+  C2xGetStationName(stationHandle, stationSize, station);
+}
+
+// ---------------------------------------------------------------- measurement
+
+on start
+{
+  char header[64] = "time_ns;msgType;station;msgIndex;field;value\n";
+
+  ResolveOutputPath();
+
+  // Armed first, so the measurement also ends if the output file cannot be opened.
+  write("V2xExtractor: auto stop end=%ds idle=%ds noData=%ds max=%ds",
+        gStopAfterSeconds, gIdleSeconds, gNoDataSeconds, gMaxSeconds);
+  setTimerCyclic(gWatchdog, 1000);
+
+  gFile = openFileWrite(gOutputPath, 0);
+  if (gFile == 0)
+  {
+    write("V2xExtractor: FAILED to open output file <%s>", gOutputPath);
+    return;
+  }
+  filePutString(header, strlen(header), gFile);
+  write("V2xExtractor: writing decoded V2X to <%s>", gOutputPath);
+
+  // A configuration normally holds the message set of exactly one region, so some of these
+  // registrations are expected to fail. That is fine - RegisterOrWarn makes it visible in the
+  // Write window which message types this configuration can actually decode.
+  RegisterOrWarn("OnRxCAM",  "CAM");                  // EU
+  RegisterOrWarn("OnRxDENM", "DENM");                 // EU
+  RegisterOrWarn("OnRxSREM", "SREM");                 // EU
+  RegisterOrWarn("OnRxBSM",  "BasicSafetyMessage");   // US (SAE J2735) and CN (CSAE 157)
+}
+
+on stopMeasurement
+{
+  char txt[64];
+
+  gInCallback = 0;
+
+  if (gFile != 0)
+  {
+    snprintf(txt, elcount(txt), "%d", gDirMask);
+    EmitRaw("#meta", "-", "dirMask", txt);
+    snprintf(txt, elcount(txt), "%d", gSkippedTx);
+    EmitRaw("#meta", "-", "skippedTx", txt);
+
+    fileClose(gFile);
+    gFile = 0;
+  }
+  write("V2xExtractor: done, %d messages extracted, %d own transmissions skipped", gMsgIndex, gSkippedTx);
+}
+
+// ---------------------------------------------------------------- CAM
+
+void OnRxCAM(long channel, long dir, long radioChannel, long signalStrength, long signalQuality, long packet)
+{
+  char station[100];
+
+  if (IsOwnTransmission(dir))
+    return;
+
+  gMsgIndex++;
+  GetStation(packet, station, elcount(station));
+
+  EmitInt(packet, "CAM", "header.stationID", station);
+  EmitInt(packet, "CAM", "cam.generationDeltaTime", station);
+  EmitInt(packet, "CAM", "cam.camParameters.basicContainer.stationType", station);
+  EmitInt(packet, "CAM", "cam.camParameters.basicContainer.referencePosition.latitude", station);
+  EmitInt(packet, "CAM", "cam.camParameters.basicContainer.referencePosition.longitude", station);
+  EmitInt(packet, "CAM", "cam.camParameters.basicContainer.referencePosition.altitude.altitudeValue", station);
+  EmitInt(packet, "CAM", "cam.camParameters.highFrequencyContainer.basicVehicleContainerHighFrequency.speed.speedValue", station);
+  EmitInt(packet, "CAM", "cam.camParameters.highFrequencyContainer.basicVehicleContainerHighFrequency.heading.headingValue", station);
+  EmitInt(packet, "CAM", "cam.camParameters.highFrequencyContainer.basicVehicleContainerHighFrequency.longitudinalAcceleration.longitudinalAccelerationValue", station);
+  EmitInt(packet, "CAM", "cam.camParameters.highFrequencyContainer.basicVehicleContainerHighFrequency.vehicleLength.vehicleLengthValue", station);
+  EmitInt(packet, "CAM", "cam.camParameters.highFrequencyContainer.basicVehicleContainerHighFrequency.vehicleWidth", station);
+}
+
+// ---------------------------------------------------------------- DENM
+
+void OnRxDENM(long channel, long dir, long radioChannel, long signalStrength, long signalQuality, long packet)
+{
+  char station[100];
+
+  if (IsOwnTransmission(dir))
+    return;
+
+  gMsgIndex++;
+  GetStation(packet, station, elcount(station));
+
+  EmitInt(packet, "DENM", "header.stationID", station);
+  EmitInt(packet, "DENM", "denm.management.actionID.originatingStationID", station);
+  EmitInt(packet, "DENM", "denm.management.actionID.sequenceNumber", station);
+  EmitInt(packet, "DENM", "denm.management.detectionTime", station);
+  EmitInt(packet, "DENM", "denm.management.referenceTime", station);
+  EmitInt(packet, "DENM", "denm.management.eventPosition.latitude", station);
+  EmitInt(packet, "DENM", "denm.management.eventPosition.longitude", station);
+  EmitInt(packet, "DENM", "denm.management.eventPosition.altitude.altitudeValue", station);
+  EmitInt(packet, "DENM", "denm.management.relevanceTrafficDirection", station);
+  EmitInt(packet, "DENM", "denm.management.validityDuration", station);
+  EmitInt(packet, "DENM", "denm.management.stationType", station);
+  EmitInt(packet, "DENM", "denm.management.termination", station);
+  EmitInt(packet, "DENM", "denm.situation.informationQuality", station);
+  EmitInt(packet, "DENM", "denm.situation.eventType.causeCode", station);
+  EmitInt(packet, "DENM", "denm.situation.eventType.subCauseCode", station);
+  EmitInt(packet, "DENM", "denm.location.eventSpeed.speedValue", station);
+  EmitInt(packet, "DENM", "denm.location.eventPositionHeading.headingValue", station);
+}
+
+// ---------------------------------------------------------------- SREM
+
+void OnRxSREM(long channel, long dir, long radioChannel, long signalStrength, long signalQuality, long packet)
+{
+  char station[100];
+
+  if (IsOwnTransmission(dir))
+    return;
+
+  gMsgIndex++;
+  GetStation(packet, station, elcount(station));
+
+  EmitInt(packet, "SREM", "header.stationID", station);
+  EmitInt(packet, "SREM", "srm.requests.[0].request.id.region", station);
+  EmitInt(packet, "SREM", "srm.requests.[0].request.id.id", station);
+  EmitInt(packet, "SREM", "srm.requests.[0].request.requestID", station);
+  EmitInt(packet, "SREM", "srm.requests.[0].request.requestType", station);
+  EmitInt(packet, "SREM", "srm.requestor.type.role", station);
+  EmitInt(packet, "SREM", "srm.requestor.position.position.lat", station);
+  // DSRC.Position3D uses "lon" - NOT "longitude" like the ITS_Container positions in CAM/DENM.
+  EmitInt(packet, "SREM", "srm.requestor.position.position.lon", station);
+}
+
+// ---------------------------------------------------------------- BSM (US + CN)
+
+// Two different message sets share the database message name "BasicSafetyMessage":
+//   CN (CSAE 157)  - everything hangs below bsmFrame.*
+//   US (SAE J2735) - everything hangs below coreData.*, plus the optional partII extensions
+// Both sets are queried unconditionally. C2xIsTokenAvailable drops whatever the loaded
+// database does not know, so one node serves either region and the CSV itself shows which
+// variant was decoded. Where the ASN.1 module and the Vector documentation disagree on a
+// field name, both spellings are queried rather than guessing which one is right.
+//
+// Note: unlike CAM and DENM, a BSM carries NO header.stationID. The sender identity is the
+// octet-string field "id" - group stations by that, not by the CSV station column.
+void OnRxBSM(long channel, long dir, long radioChannel, long signalStrength, long signalQuality, long packet)
+{
+  char station[100];
+
+  if (IsOwnTransmission(dir))
+    return;
+
+  gMsgIndex++;
+  GetStation(packet, station, elcount(station));
+
+  // ---- CN (CSAE 157)
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.msgCnt", station);
+  EmitStrAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.id", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.secMark", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.pos.lat", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.pos.lon", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.pos.elevation", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.speed", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.heading", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.accelSet.lon", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.size.length", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.size.width", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.transmission", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.brakePadel", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.wheelBrakes", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.traction", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.antiLockBrake", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.scs", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.brakeBoost", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.brakes.auxBrakes", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.safetyExt.events", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.safetyExt.lights", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.emergencyExt.responseType", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.emergencyExt.sirenUse", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "bsmFrame.emergencyExt.lightsUse", station);
+
+  // ---- US (SAE J2735)
+  // The US BasicSafetyMessage is a MessageFrame wrapper - SEQUENCE { messageId, value } -
+  // so the payload hangs below "value.", NOT directly below "coreData.". Verified against
+  // ASNV_Module_BasicSafetyMessage.xml of the V2xSystem sample: a first attempt without the
+  // "value." prefix decoded 912 messages and produced not a single field.
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.msgCnt", station);
+  EmitStrAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.id", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.secMark", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.lat", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.lon", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.elev", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.speed", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.heading", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.angle", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.accelSet.lon", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.accelSet.lat", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.accelSet.yaw", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.size.length", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.size.width", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.transmission", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.wheelBrakes", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.traction", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.antiLockBrakes", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.scs", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.brakeBoost", station);
+  EmitIntAs(packet, "BasicSafetyMessage", "BSM", "value.basicSafetyMessage.coreData.brakes.auxBrakes", station);
+
+  // US part II extensions (optional).
+  EmitUsPartII(packet, station);
+}
+
+// US part II: SEQUENCE (SIZE 1..8) OF { partII_Id, partII_Value }. The content depends on
+// partII_Id: 0 = vehicleSafetyExt (events, lights), 1 = specialVehicleExt, 2 = supplementalVehicleExt.
+// Token syntax as in ASNV_Template_BasicSafetyMessage.cin of the V2xSystem sample: the sequence
+// token returns its length, elements are addressed as "partII[i]", ASN.1 hyphens become '_'.
+void EmitUsPartII(long packet, char station[])
+{
+  char path[200];
+  long n;
+  long i;
+
+  if (!C2xIsTokenAvailable(packet, "BasicSafetyMessage", "value.basicSafetyMessage.partII"))
+    return;
+
+  n = C2xGetTokenInt(packet, "BasicSafetyMessage", "value.basicSafetyMessage.partII");
+  for (i = 0; i < n && i < 8; i++)
+  {
+    snprintf(path, elcount(path), "value.basicSafetyMessage.partII[%d].partII_Id", i);
+    if (C2xGetTokenInt(packet, "BasicSafetyMessage", path) != 0)
+      continue;
+
+    snprintf(path, elcount(path), "value.basicSafetyMessage.partII[%d].partII_Value.vehicleSafetyExt.events", i);
+    EmitIntAs(packet, "BasicSafetyMessage", "BSM", path, station);
+    snprintf(path, elcount(path), "value.basicSafetyMessage.partII[%d].partII_Value.vehicleSafetyExt.lights", i);
+    EmitIntAs(packet, "BasicSafetyMessage", "BSM", path, station);
+  }
+}

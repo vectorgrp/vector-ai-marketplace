@@ -1,5 +1,10 @@
 # vector-ai-knowledge release notes
 
+**2.0.2**
+
+- Added
+  - Plugin folders for the AI Assistant of CANoe, CANalyzer, CANoe MedTech and vTESTstudio
+
 **2.0.1**
 
 - Changed

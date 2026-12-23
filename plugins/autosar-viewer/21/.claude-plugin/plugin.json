@@ -1,0 +1,9 @@
+{
+  "name": "autosar-viewer-21",
+  "description": "AI Plugin for working with AUTOSAR Viewer.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

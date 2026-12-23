@@ -10,14 +10,104 @@
       "source": "./plugins/canoe-core/20.2"
     },
     {
-      "name": "dyna4-11",
-      "description": "AI plugin for working with DYNA4 11. Scenario generation with OpenSCENARIO files and Scenario Scripts, simulation and result verification.",
-      "source": "./plugins/dyna4/11"
+      "name": "canoe-21-core",
+      "description": "AI plugin for working with CANoe 21. Coding, Testing, Analysis and more.",
+      "source": "./plugins/canoe-core/21"
+    },
+    {
+      "name": "canalyzer-21-core",
+      "description": "AI plugin for working with CANalyzer 21. Coding, Configuration, Analysis and more.",
+      "source": "./plugins/canalyzer-core/21"
+    },
+    {
+      "name": "canoe-medtech-21-core",
+      "description": "AI plugin for working with CANoe MedTech 21. Coding, Testing, Analysis and more.",
+      "source": "./plugins/canoe-medtech-core/21"
+    },
+    {
+      "name": "canoe-se-21-core",
+      "description": "AI plugin for working with CANoe Server Edition 21 on Windows. Coding, Testing, Simulation setup and more.",
+      "source": "./plugins/canoe-se-core/21"
+    },
+    {
+      "name": "canoe-se-21-core-linux",
+      "description": "AI plugin for working with CANoe Server Edition 21 on Linux. Coding, Testing, Simulation setup and more.",
+      "source": "./plugins/canoe-se-core-linux/21"
+    },
+    {
+      "name": "canoe-medtech-se-21-core",
+      "description": "AI plugin for working with CANoe MedTech Server Edition 21 on Windows. Coding, Testing, Simulation setup and more.",
+      "source": "./plugins/canoe-medtech-se-core/21"
+    },
+    {
+      "name": "canoe-medtech-se-21-core-linux",
+      "description": "AI plugin for working with CANoe MedTech Server Edition 21 on Linux. Coding, Testing, Simulation setup and more.",
+      "source": "./plugins/canoe-medtech-se-core-linux/21"
+    },
+    {
+      "name": "canoe-21-adas",
+      "description": "AI plugin for working with CANoe.ADAS of CANoe 21. Scenario creation and variation, mapping and test automation.",
+      "source": "./plugins/canoe-adas/21"
+    },
+    {
+      "name": "canoe-21-car2x",
+      "description": "AI plugin for working with CANoe.Car2x of CANoe 21. V2X scenario creation and variation, video vs. SPAT analysis.",
+      "source": "./plugins/canoe-car2x/21"
+    },
+    {
+      "name": "canoe-21-dds",
+      "description": "AI plugin for modeling DDS communication in CANoe 21 with vCDL and the RTI Connext DDS binding.",
+      "source": "./plugins/canoe-dds/21"
+    },
+    {
+      "name": "canoe-21-diva",
+      "description": "AI plugin for working with CANoe DiVa of CANoe 21. Test case generation and test report analysis.",
+      "source": "./plugins/canoe-diva/21"
+    },
+    {
+      "name": "vt-system-hardware-21",
+      "description": "AI plugin for working with the Vector VT System and CANoe 21. Configuration, CAPL/.NET access, module reference, User FPGA and maintenance.",
+      "source": "./plugins/vt-system-hardware/21"
     },
     {
       "name": "vector-hardware-manager-26.41",
       "description": "AI plugin for working with the Vector Hardware Manager. Application Channels, device settings and network device connections.",
       "source": "./plugins/vector-hardware-manager/26.41"
+    },
+    {
+      "name": "vteststudio-12",
+      "description": "AI plugin for working with vTESTstudio of the CANoe 21 release. Test code in CAPL, CAPL 2, C# and Python, vCDL and documentation.",
+      "source": "./plugins/vteststudio/12"
+    },
+    {
+      "name": "dyna4-11",
+      "description": "AI plugin for working with DYNA4 11. Scenario generation with OpenSCENARIO files and Scenario Scripts, simulation and result verification.",
+      "source": "./plugins/dyna4/11"
+    },
+    {
+      "name": "autosar-preprocessor-21",
+      "description": "AI plugin for working with the AUTOSAR Preprocessor of the CANoe 21 release.",
+      "source": "./plugins/autosar-preprocessor/21"
+    },
+    {
+      "name": "autosar-viewer-21",
+      "description": "AI plugin for working with the AUTOSAR Viewer of the CANoe 21 release.",
+      "source": "./plugins/autosar-viewer/21"
+    },
+    {
+      "name": "candelastudio-26",
+      "description": "AI plugin for working with CANdelaStudio 26. Read, search and change CANdela diagnostic descriptions (.cdd).",
+      "source": "./plugins/candelastudio/26"
+    },
+    {
+      "name": "vvirtualtarget-11",
+      "description": "AI plugin for working with vVIRTUALtarget 11 on Windows. Virtual ECUs, .vttproj to .vttmake conversion and A2L updates.",
+      "source": "./plugins/vvirtualtarget/11"
+    },
+    {
+      "name": "vvirtualtarget-11-linux",
+      "description": "AI plugin for working with vVIRTUALtarget 11 on Linux. Virtual ECUs, .vttproj to .vttmake conversion and A2L updates.",
+      "source": "./plugins/vvirtualtarget-linux/11"
     },
     {
       "name": "canape-25",

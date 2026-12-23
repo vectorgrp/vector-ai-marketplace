@@ -1,0 +1,33 @@
+# Common pitfalls
+
+Load this when a tool fails, exits non-zero, hangs, or a result looks wrong.
+Not needed on a run that goes as expected.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Windows: `vecu-derive.exe` / `vtt-sign-sut.exe` not found under the env var or next to `VttMake.exe` | They hang off the install **root**, the var's parent: `$env:vVIRTUALtarget_InstallDir\..\vecu-derive\` | Step 0 in `SKILL.md`. Report the exact path checked; do not search the tree. MCP search (vVIRTUALtarget): "VttPlatformEmu\bin", "own folder" |
+| `vtt-sign-sut` hangs instead of failing, or a build hangs at the very end | CodeMeter service not running; signing runs as a PostBuild step | Check that CodeMeter runs (Linux: `cmu --version` shows a `CodeMeter-Service` version only while it runs). Report it as a timeout, not a bad install. `VttMake.exe version` needs no CodeMeter. MCP search (vVIRTUALtarget): "vtt-sign-sut process will freeze under Windows", "A PostBuild event is added" |
+| Windows: `VttMake.exe version` shows another version than the one just installed, or tools are missing after a reinstall | `vVIRTUALtarget_InstallDir` is stale | Trust `version`, not the variable (it points at the `Exec64\` of the last registered install, with a trailing backslash). MCP search (vVIRTUALtarget): "vVIRTUALtarget_InstallDir", "RegisterVTTComponents.exe" |
+| Level 3: active ECUC cannot be found | A filename or `Folders/ECUC` glob was used instead of the project's active reference | Use the single format-aware resolver in `level3-preflight.md`; do not substitute Derived, Initial, recommended IFP, or Postinitial files |
+| Level 3: declared active ECUC or splitter is missing | A referenced artifact is absent | Report the missing declared path; do not search for a similarly named replacement |
+| Level 3: platform values appear not to be set | The exact VTT `DEFINITION-REF` was not read, or ARXML `CPUType` was confused with diagnostic `CpuType` | Run `level3-preflight.md`'s **Platform ABI versus TargetPlatform** check; retain the casing distinction |
+| Level 3: platform candidates disagree | `VTTEcuC`, `VTTvSet`, or DPA legacy `vSet` contains conflicting ABI values | Report the conflict and stop; do not choose a winner or prescribe an edit |
+| Level 3: target platform cannot be compared | No active `GenerateCMakeProject` or `GenerateVcxProject` supplies `TargetPlatform` | Report platform unavailable; do not infer it |
+| Level 3: derivation stopped because a post-build variant was found | A post-build variant was treated as a blocker | Tell the user it is not supported yet and continue; `vecu-derive` can still succeed |
+| Level 3: DPA or DVJSON post-build info is based on a `PostBuild*Support` flag or `CurrentConfigurationPhase` | A capability or phase field was confused with the active variant | Use the active `IMPLEMENTATION-CONFIG-VARIANT` from the resolved active ECUC set |
+| Exit 4 and no `Log\` folder at all | Level 1: no system description file was found; the XML itself is valid. Most other missing paths only warn (`make.md`, input checks) | Read the `Error\|No system description found` line, not the code. MCP search (vVIRTUALtarget): "No system description found", "This path will still be processed" |
+| `Error\|Target platform ... is not supported by the element ... before VttMake schema version 6.1` | The file has an older schema version | Upgrade it with `edit` and `upgrade: true` (`vttmake.md`, "Shape") - it masquerades as a feature error. MCP search (vVIRTUALtarget): "is not supported by the element", "before VttMake schema version" |
+| Linux: `... is not supported on a Linux platform` (error), or `... is not supported on a Linux platform and is skipped` (warning) | A Windows-only target platform, step or use case | `vttmake.md`, "Two structural traps". Report a skipped step only as a warning |
+| `make` behaves differently from the project file | A platform or generator override was supplied (`-p` / `-g`) | Remove the override and build from the `.vttmake`; edit the project file when a setting must change |
+| Build "completed" instantly but tools still run | Double-backgrounded (wrapper **and** trailing `&`) | Use one mechanism and wait |
+| Level 3 derived project: build fails on `Compiler_Cfg.h` after a good derive | The generated file needs manual extension | Post-derive checklist in `derived-integration.md` |
+| Level 3 derived project: global not re-initialised after ECU reset under MinGW | Derived `MemMap.h` is empty by design | Expected, not a bug |
+| Level 3 derived project: missing upper-layer generated header | Real-target output was not carried over | Do **not** add `GenerateRte`/`GenerateBsw` to compensate |
+| Build "succeeds" but no fresh binary | A `Generate*Project` element with no paired `Build*` element | In a user-supplied file, say so up front; check the build step was not skipped. MCP search (vVIRTUALtarget): "is ignored as the VTTMAKE file" |
+| vECU does not start at all | A runtime problem, not a build problem | Out of scope: say so and give the Vector support link (SKILL.md, When to use) |
+| Level 3: undefined VTTMCAL symbols | VTTMCAL was hand-added as a source file | Remove it; it comes from the BSW package buildsnippets |
+| `trace` rejected on a Level 1 project | `trace` only exists for Classic Integration | Level 1 never traces |
+| Level 3: `trace` is skipped on a fresh DPA checkout | Fixed `Appl/GenData` paths were assumed, or DPA generation logs were confused with VttMake capture logs | Resolve DPA `Folders/GenData`, `Folders/GenDataVtt`, and `Folders/Logs` relative to the DPA; capture VttMake under resolved `RootDir\Log` |
+| DVJSON freshness is checked with generated-folder assumptions | No corresponding DVJSON generated-folder contract is established | Retain the existing VttMake-summary-based freshness behavior |
+| Level 3 only: compile or link errors in source files meant only for the real target, e.g. generated `EthTrcv_30_Generic` templates | Known product gap | Never delete generated files (`SKILL.md` rule 2). Allowed lever: `IncludeBswTemplates="false"` on `SourceFiles`; then add the needed templates back as `File` entries. MCP search (vVIRTUALtarget): "EthTrcv_30_Generic", "IncludeBswTemplates" |
+| GCC, Clang or MinGW: `error: section attribute not allowed for '<member>'` in a generated `*_Lcfg.c` | Known gap | The only allowed fix is switching to Visual Studio (MSVC does not use the attribute). On Linux (GCC/Clang): known gap, contact Vector support: <https://support.vector.com/kb?id=kb_article_view&sysparm_article=KB0023756>. Never patch `Compiler.h` (static), SIP typedefs or a generated `*_MemMap.h` (rule 2). MCP search (vVIRTUALtarget): "section attribute not allowed" |

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-vteststudio": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:vTESTstudio_InstallDir 'Vector.ITE.MCP.Proxy.exe') --use (Join-Path $env:vTESTstudio_InstallDir 'TSO.exe')"
+      ]
+    }
+  }
+}

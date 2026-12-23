@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-se-21-core-linux",
+  "version": "1.0.0",
+  "description": "Linux version of canoe-se-21-core. Plugin to connect with the CANoe Server Edition MCP server and various skills for working with it.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

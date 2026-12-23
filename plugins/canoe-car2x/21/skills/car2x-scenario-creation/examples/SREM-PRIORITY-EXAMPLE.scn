@@ -1,0 +1,127 @@
+<scenario name="my scenario" simtime="0" simtimemax="30" coordinatesystem="geodetic" version="1.1" timelinezoom="1" hscrolloffset="0">
+  <routes>
+    <route name="Route1" color="16711680" width="3">
+      <points>
+        <point x="9,0960138175884" y="48,8234271684595" />
+        <point x="9,09586220251313" y="48,8252125092769" />
+        <point x="9,09591184147284" y="48,8252752895116" />
+        <point x="9,09702175859421" y="48,8253190637745" />
+      </points>
+      <stations>
+        <station name="Sender_SREM" offset="0" color="16711680" trackingid="1" length="4" width="2" height="1,5" stationtype="Undefined" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="30" />
+            </keypoints>
+          </attribute>
+          <attribute name="SREM" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="0" />
+              <keypoint time="6" value="1" />
+              <keypoint time="29" value="0" />
+            </keypoints>
+            <attribute name="TransitOccupancy" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="3" />
+              </keypoints>
+            </attribute>
+          </attribute>
+          <attribute name="Events_SREM_Requestor" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+            <eventKey name="SREM_Requestor" protocol="SREM" scope="EU" />
+            <keypoints>
+              <keypoint time="0" value="0" comment="SREM off" />
+              <keypoint time="6" value="1" comment="SREM on" />
+            </keypoints>
+            <attribute name="Role" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="1" comment="publicTransport" />
+              </keypoints>
+            </attribute>
+            <attribute name="TransitSchedule" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="-5" comment="-100s" />
+              </keypoints>
+            </attribute>
+          </attribute>
+          <attribute name="Events_SREM_RequestLane1" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+            <eventKey name="SREM_RequestLane" protocol="SREM" scope="EU" />
+            <keypoints>
+              <keypoint time="0" value="0" comment="SREM_Request off" />
+              <keypoint time="6" value="1" comment="SREM_Request on" />
+            </keypoints>
+            <attribute name="inBoundLane" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="30" />
+              </keypoints>
+            </attribute>
+            <attribute name="Region" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+              </keypoints>
+            </attribute>
+            <attribute name="Id" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="8215" />
+              </keypoints>
+            </attribute>
+            <attribute name="RequestId" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="10" />
+              </keypoints>
+            </attribute>
+            <attribute name="RequestType" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="1" comment="priorityRequest" />
+                <keypoint time="7,35" value="2" comment="priorityRequestUpdate" />
+                <keypoint time="28" value="3" comment="priorityCancellation" />
+              </keypoints>
+            </attribute>
+            <attribute name="outBoundLane" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="6" value="21" />
+              </keypoints>
+            </attribute>
+          </attribute>
+        </station>
+      </stations>
+    </route>
+    <route name="Route2" color="255" width="3">
+      <points>
+        <point x="9,09615198549084" y="48,8251344186912" />
+        <point x="9,09642445755465" y="48,825140373237" />
+      </points>
+      <stations>
+        <station name="TSC" offset="0" color="255" trackingid="2" length="30" width="15" height="20" stationtype="Undefined" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="0" />
+            </keypoints>
+          </attribute>
+          <attribute name="SSEM" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="0" />
+              <keypoint time="9" value="1" />
+              <keypoint time="29,5" value="0" />
+            </keypoints>
+            <attribute name="Status" datatype="I" interpolation="const" trigger="true" defaultvalue="0">
+              <keypoints>
+                <keypoint time="0" value="0" />
+                <keypoint time="8,99" value="2" />
+                <keypoint time="14" value="4" />
+              </keypoints>
+            </attribute>
+          </attribute>
+        </station>
+      </stations>
+    </route>
+  </routes>
+  <tapes />
+</scenario>

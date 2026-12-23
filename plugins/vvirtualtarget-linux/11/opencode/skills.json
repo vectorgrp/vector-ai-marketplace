@@ -1,0 +1,10 @@
+{
+  "vtt-asap2-updater-post-build": {
+    "name": "vtt-asap2-updater-post-build",
+    "description": "Adds an ASAP2 Updater call as a post-build event to a vVIRTUALtarget CLI project (*.vttmake), so every build writes an A2L file with the addresses of the built vECU, and an exported FMU gets it for FMI-LS-XCP. Does in the .vttmake what the GUI button \"Add ASAP2 Updater Post-Build Event...\" does in a .vttproj. Use when the user says \"update my A2L after the build\", \"add the ASAP2 Updater\", \"add an ASAP2Updater post-build event\", \"the A2L addresses are wrong / not updated\", \"export the FMU with FMI-LS-XCP\", \"XCP / online calibration with the vECU\", or names an .a2l file to keep up to date with a .vttmake. Windows only. Not for writing or editing A2L content, offline calibration, or CANoe XCP setup."
+  },
+  "vtt-create-vecu": {
+    "name": "vtt-create-vecu",
+    "description": "Produces a virtual ECU (vECU/SUT) with vVIRTUALtarget: creates or adapts a *.vttmake from a project folder, builds it with VttMake, and fixes compile errors on the way. Also converts a GUI project (*.vttproj) into a *.vttmake without building. Use for \"virtualize my ECU\", \"build a vECU\", \"make a vttmake\", \"run vecu-derive\", \"turn this MICROSAR project into a vECU\", \"convert vttproj to vttmake\", \"make a vttmake from my GUI project\", \"convert my GUI project to the CLI format\", or a folder holding .dpa, .dvjson, .vttproj, .vttmake or ARXML files. Covers Level 1 (BSW Emulation) and Level 3 (Classic Integration). Not for a running vECU, runtime performance, CANoe network mapping, .vttsut / .vmodule import, NVRAM, calibration, or CfG5-to-CfG6 migration."
+  }
+}

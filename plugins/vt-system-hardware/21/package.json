@@ -1,0 +1,10 @@
+{
+  "name": "opencode-vt-system-hardware-21",
+  "version": "1.0.0",
+  "description": "Plugin with skills for working with the Vector VT System (HIL test hardware) in CANoe and with the VT System FPGA Manager MCP server.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

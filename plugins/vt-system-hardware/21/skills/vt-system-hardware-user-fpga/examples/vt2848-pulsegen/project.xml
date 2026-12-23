@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project TargetModuleType="VT2848" Workflow="1" FPGAClockFrequency="0" FPGAVariant="0" ReadBlockUpdateTimeUs="10000" ReadBlockUpdateTimeMs="10" Comment="" Version="3" EnableIBC="false" EnableIBCPlus="false" IBCMaster="">
+  <Sysvars>
+    <Sysvar Name="PulseEnable" IsOutput="true" Bits="1" Datatype="0" Factor="" Offset="" Min="0" Max="1" DefaultValue="0" Channel="33" TimeStamp="0" />
+    <Sysvar Name="PulsePeriod" IsOutput="true" Bits="32" Datatype="0" Factor="0.0125" Offset="0" Min="0.025" Max="50000000" DefaultValue="1000" Channel="33" TimeStamp="0" />
+    <Sysvar Name="PulseWidth" IsOutput="true" Bits="32" Datatype="0" Factor="0.0125" Offset="0" Min="0" Max="50000000" DefaultValue="500" Channel="33" TimeStamp="0" />
+    <Sysvar Name="PulseRunning" IsOutput="false" Bits="1" Datatype="0" Factor="" Offset="" Min="" Max="" DefaultValue="" Channel="33" TimeStamp="0" />
+  </Sysvars>
+</Project>

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vector-canalyzer": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:CANalyzer_InstallDir64 'Vector.CANalyzer.MCP.Proxy.exe') --useCANalyzer"
+      ]
+    }
+  }
+}

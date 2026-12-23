@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenario name="my scenario" simtime="0" simtimemax="10" coordinatesystem="geodetic" version="1.1" timelinezoom="1" hscrolloffset="0">
+  <routes>
+    <route name="MainRoute" color="36095" width="3">
+      <points>
+        <point x="9,096768" y="48,823604"/>
+        <point x="9,097685" y="48,820545"/>
+      </points>
+      <stations>
+        <station name="HV" offset="0" color="255" trackingid="1" length="4,60" width="1,85" height="1,45" stationtype="PassengerCar" hostvehicle="True" reverseDirection="False">
+          <attribute name="Speed" defaultvalue="0" trigger="True">
+            <keypoints>
+              <keypoint time="0" value="50" comment="constant speed"/>
+              <keypoint time="10" value="50"/>
+            </keypoints>
+          </attribute>
+        </station>
+      </stations>
+    </route>
+  </routes>
+  <tapes/>
+</scenario>

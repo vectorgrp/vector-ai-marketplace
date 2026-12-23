@@ -1,0 +1,620 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!--
+    Decimal type using locale comma as decimal separator (e.g. 48,8251 or 9,09294).
+    XSD xs:decimal uses a period, so coordinates and time values are typed as strings
+    with a restricted pattern.
+  -->
+  <xs:simpleType name="LocaleDecimalType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(,[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonNegativeLocaleDecimalType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+(,[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Boolean values used in scenarios (accepts both True/False and true/false) -->
+  <xs:simpleType name="BooleanType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="True"/>
+      <xs:enumeration value="False"/>
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Supported scenario coordinate systems -->
+  <xs:simpleType name="CoordinateSystemType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="geodetic"/>
+      <xs:enumeration value="cartesian"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Station types.
+       VERIFIED against the scenarios shipped with CANoe: only these three values occur
+       (Undefined x42, PassengerCar x3, RoadSideUnit x2). The Scenario Editor REJECTS other
+       values with "The requested value was not found: <value>" and then silently drops the
+       whole station's attributes. "Truck", "SpecialVehicle", "Motorcycle", "Cyclist" and
+       "Pedestrian" were tried and are NOT accepted.
+       When in doubt use "Undefined" - that is what Vector's own scenarios do almost everywhere.
+       The authoritative list is the Station Type dropdown in the Scenario Editor's
+       Properties window. -->
+  <xs:simpleType name="StationTypeEnum">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Undefined"/>
+      <xs:enumeration value="PassengerCar"/>
+      <xs:enumeration value="RoadSideUnit"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="PointType">
+    <xs:annotation>
+      <xs:documentation>
+        A route point coordinate.
+        If coordinatesystem="geodetic":
+          x = longitude (decimal degrees, comma as decimal separator, e.g. 9,09294).
+          y = latitude  (decimal degrees, comma as decimal separator, e.g. 48,8251).
+        If coordinatesystem="cartesian":
+          x/y are Cartesian coordinates in scenario-local space.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="x" type="LocaleDecimalType" use="required"/>
+    <xs:attribute name="y" type="LocaleDecimalType" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="SensorType">
+    <xs:annotation>
+      <xs:documentation>
+        Sensor attached to a station.
+        Semantic rule: sensors are only allowed on the host vehicle
+        (station with hostvehicle="True").
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="name"          type="xs:string"           use="required"/>
+    <xs:attribute name="color"         type="xs:integer"          use="required"/>
+    <xs:attribute name="sensorId"      type="xs:positiveInteger"  use="required"/>
+    <xs:attribute name="posX"          type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="posY"          type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="posZ"          type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="apertureAngle" type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="rotationAngle" type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="range"         type="LocaleDecimalType"   use="required"/>
+    <xs:attribute name="detectionType" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="SensorsType">
+    <xs:sequence>
+      <xs:element name="sensor" type="SensorType" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="KeypointType">
+    <xs:annotation>
+      <xs:documentation>
+        A single point on a timeline.
+        time  : simulation time in seconds (locale decimal, e.g. 10,556).
+        value : the attribute value at that time. May be negative for certain
+                V2X sub-attributes (e.g. SREM TransitSchedule) — Car2x adjustment
+                relative to the shared ADAS schema, which restricted this to
+                non-negative values.
+          Units depend on the parent attribute
+                (e.g. km/h for Speed, enum integer for event flags).
+        Interpolation between keypoints is LINEAR by default unless the parent
+        attribute declares interpolation="const" (step function: value holds until
+        the next keypoint).
+        comment: optional human-readable label, not evaluated at runtime.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="time"    type="LocaleDecimalType" use="required"/>
+    <xs:attribute name="value"   type="LocaleDecimalType" use="required"/>
+    <xs:attribute name="comment" type="xs:string"/>
+  </xs:complexType>
+
+  <!-- Collection of keypoints -->
+  <xs:complexType name="KeypointsType">
+    <xs:sequence>
+      <xs:element name="keypoint" type="KeypointType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="EventKeyType">
+    <xs:annotation>
+      <xs:documentation>
+        Associates a V2X protocol event with this attribute.
+        name     : logical event name (must match the protocol identifier).
+        protocol : standard identifier of the V2X message type.
+        scope    : regulatory region that defines the standard.
+
+        Known combinations:
+          DENM (EU):  name="DENM"                    protocol="DENM" scope="EU"
+          BSM  (US):  name="BasicSafetyMessage"       protocol="BSM"  scope="US"
+          BSM  (CN):  name="BasicSafetyMessage"       protocol="BSM"  scope="CN"
+          SREM (EU):  name="SREM_Requestor"           protocol="SREM" scope="EU"
+                      name="SREM_OCIT"                protocol="SREM" scope="EU"
+                      name="SREM_RequestLane"         protocol="SREM" scope="EU"
+                      name="SREM_RequestApproach"     protocol="SREM" scope="EU"
+                      name="SREM_RequestConnection"   protocol="SREM" scope="EU"
+
+        Only present on event-trigger attributes; omit for plain value attributes
+        such as Speed.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="name"     type="xs:string" use="required"/>
+    <xs:attribute name="protocol" type="xs:string" use="required"/>
+    <xs:attribute name="scope"    type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="AttributeType">
+    <xs:annotation>
+      <xs:documentation>
+        A named, time-varying property of a station. Two categories exist:
+
+        ── Plain value attributes ───────────────────────────────────────────
+          "Speed"  — vehicle speed in km/h.
+                     Interpolation: linear (omit interpolation attribute).
+                     Use keypoints to model constant speed, acceleration, or
+                     deceleration (value changes linearly between keypoints).
+                     No eventKey child, no sub-attributes.
+
+        ── Event attributes ─────────────────────────────────────────────────
+          Always use: datatype="I" interpolation="const"
+          Always contains an eventKey child element.
+          The FIRST keypoint MUST be at time="0".
+          Value is binary: 0 = event off, 1 = event on.
+
+        ── DENM Event ───────────────────────────────────────────────────────
+          Naming convention: Events_DENM&lt;N&gt;
+            where &lt;N&gt; is a 1-based counter allowing multiple instances.
+            Examples: Events_DENM1, Events_DENM2
+
+          DENM event sub-attributes (all use datatype="I" interpolation="const"):
+            CauseCode            — REQUIRED. Integer cause code from ETSI EN 302 637-3.
+                                   Must have a keypoint at time="0".
+            SubCauseCode         — REQUIRED. Integer sub-cause code paired with CauseCode.
+                                   Must have a keypoint at time="0".
+            ActionIdSequenceNumber — The counter N from the parent attribute name
+                                   (e.g. parent is Events_DENM2 → value="2").
+                                   Must have a keypoint at time="0".
+            EventZone            — OPTIONAL. The length of the zone in meters. Token: denm.situation.eventZone
+            Termination          — OPTIONAL. Token: denm.management.termination
+            AwarenessDistance    — OPTIONAL. Token: denm.management.relevanceDistance
+            TrafficDirection     — OPTIONAL. Token: denm.management.relevanceTrafficDirection
+            ValidityDuration     — OPTIONAL. Token: denm.management.validityDuration
+            InformationQuality   — OPTIONAL. Token: denm.situation.informationQuality
+            ActionIdOriginatingStationId — OPTIONAL. Token: denm.management.actionID.originatingStationID
+
+        ── BSM Event ────────────────────────────────────────────────────────
+          Naming convention: Events_BSM
+            Only ONE parent attribute (Events_BSM) can exist per station.
+            This parent attribute must always have a keypoint at time="0".
+            Scope can be either "CN" or "US" (two region options).
+
+          BSM event sub-attributes (all use datatype="I" interpolation="const"):
+            
+            ── US Scope (BasicSafetyMessage scope="US") ──
+            VehicleEventsFlags   — REQUIRED. Enum (VehicleEventFlagsUSBBSM) combining vehicle event flags via bitwise OR.
+                                   Default is 0.
+                                   Flags: HazardLights=0x1, StopLineViolation=0x2, ABSactivated=0x4,
+                                   TractionControlLoss=0x8, StabilityControlactivated=0x10,
+                                   HazardousMaterials=0x20, Reserved1=0x40, HardBraking=0x80,
+                                   LightsChanged=0x100, WipersChanged=0x200, FlatTire=0x400,
+                                   DisabledVehicle=0x800, AirBagDeployment=0x1000, JackKnife=0x2000.
+            Transmission         — OPTIONAL. Enum (BSMTransmission): Neutral=0, Park=1, ForwardGears=2,
+                                   ReverseGears=3, Unavailable=7.
+            WheelBrakes          — OPTIONAL. Enum (BSMWheelBrakes) bitstring: Unavailable=0x1, LeftFront=0x2,
+                                   LeftRear=0x4, RightFront=0x8, RightRear=0x10.
+            Traction             — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            AntiLockBrake        — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+                                   Known issue (US only, tested with CANoe 21.0.80): not encoded. Every BSM
+                                   raises write window error 46-0108 "invalid field name antiLockBrake" and
+                                   carries coreData.brakes.antiLockBrakes = 0. Do not use it in US scenarios.
+            Scs                  — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            BrakeBoost           — OPTIONAL. Enum (BSMBrakeBoost): Unavailable=0, Off=1, On=2.
+            AuxBrakes            — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            Lights               — OPTIONAL. Enum (BSMLights) bitstring: LowBeamHeadlightsOn=0x1,
+                                   HighBeamHeadlightsOn=0x2, LeftTurnSignalOn=0x4, RightTurnSignalOn=0x8,
+                                   HazardSignalOn=0x10, AutomaticLightControlOn=0x20, DaytimeRunningLightsOn=0x40,
+                                   FogLightOn=0x80, ParkingLightsOn=0x100.
+            ExtResponse          — OPTIONAL. Enum (BSMResponseType): notInUseOrNotEquipped=0, emergency=1,
+                                   nonEmergency=2, pursuit=3, stationary=4, slowMoving=5, stopAndGoMovement=6.
+                                   Token: value.basicSafetyMessage.partII[%].partII_Value.specialVehicleExt.vehicleAlerts.responseType
+                                   Known issue (ExtResponse, ExtSirenUse, ExtLightsUse; tested with CANoe
+                                   21.0.80 and the V2xSystem sample): the BSM contains no specialVehicleExt,
+                                   so the values are not transmitted. No error message is shown.
+            ExtSirenUse          — OPTIONAL. Enum (BSMSirenUse): Unavailable=0, notInUse=1, inUse=2, reserved=3.
+            ExtLightsUse         — OPTIONAL. Enum (BSMLightsUse): Unavailable=0, notInUse=1, inUse=2,
+                                   yellowCautionLights=3, schoolBusLights=4, arrowSignsActive=5,
+                                   slowMovingVehicle=6, freqStops=7.
+
+            ── CN Scope (BasicSafetyMessage scope="CN") ──
+            VehicleEventsFlags   — REQUIRED. Enum (VehicleEventFlagsCNBSM) combining vehicle event flags via bitwise OR.
+                                   Default is 0.
+                                   Flags: HazardLights=0x1, StopLineViolation=0x2, ABSactivated=0x4,
+                                   TractionControlLoss=0x8, StabilityControlactivated=0x10,
+                                   HazardousMaterials=0x20, Reserved1=0x40, HardBraking=0x80,
+                                   LightsChanged=0x100, WipersChanged=0x200, FlatTire=0x400,
+                                   DisabledVehicle=0x800, AirBagDeployment=0x1000.
+            Transmission         — OPTIONAL. Enum (BSMTransmission): Neutral=0, Park=1, ForwardGears=2,
+                                   ReverseGears=3, Unavailable=7.
+            BrakePedal           — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            WheelBrakes          — OPTIONAL. Enum (BSMWheelBrakes) bitstring: Unavailable=0x1, LeftFront=0x2,
+                                   LeftRear=0x4, RightFront=0x8, RightRear=0x10.
+            Traction             — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            AntiLockBrake        — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            Scs                  — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            BrakeBoost           — OPTIONAL. Enum (BSMBrakeBoost): Unavailable=0, Off=1, On=2.
+            AuxBrakes            — OPTIONAL. Enum (BSMBrakeSystem): Unavailable=0, Off=1, On=2, Engaged=3.
+            Lights               — OPTIONAL. Enum (BSMLights) bitstring: LowBeamHeadlightsOn=0x1,
+                                   HighBeamHeadlightsOn=0x2, LeftTurnSignalOn=0x4, RightTurnSignalOn=0x8,
+                                   HazardSignalOn=0x10, AutomaticLightControlOn=0x20, DaytimeRunningLightsOn=0x40,
+                                   FogLightOn=0x80, ParkingLightsOn=0x100.
+            EmergencyExtResponse — OPTIONAL. Enum (BSMResponseType): notInUseOrNotEquipped=0, emergency=1,
+                                   nonEmergency=2, pursuit=3, stationary=4, slowMoving=5, stopAndGoMovement=6.
+            EmergencyExtSirenUse — OPTIONAL. Enum (BSMSirenUse): Unavailable=0, notInUse=1, inUse=2, reserved=3.
+            EmergencyExtLightsUse — OPTIONAL. Enum (BSMLightsUse): Unavailable=0, notInUse=1, inUse=2,
+                                   yellowCautionLights=3, schoolBusLights=4, arrowSignsActive=5,
+                                   slowMovingVehicle=6, freqStops=7.
+
+        ── SREM Event ───────────────────────────────────────────────────────────
+          SREM (Signal Request Extended Message) represents a priority request
+          from a vehicle to a signalized intersection. It is composed of a
+          mandatory requestor anchor and one or more payload events.
+
+          All SREM events use: datatype="I" interpolation="const"
+          The FIRST keypoint of every SREM event attribute MUST be at time="0".
+          Value is binary: 0 = event off, 1 = event on.
+
+          ── Composition rules ─────────────────────────────────────────────────
+          SREM_Requestor  REQUIRED — exactly one per station. Must always be
+                          present when any SREM payload event is used.
+                          Acts as the mandatory anchor that identifies the
+                          requesting station.
+
+          SREM_OCIT       OPTIONAL payload — at most one per station.
+                          Can coexist with SREM_Request* events simultaneously.
+
+          SREM_Request*   OPTIONAL payload — one or more per station.
+                          Different variants (Lane / Approach / Connection) may
+                          be freely mixed on the same station.
+                          Can coexist with SREM_OCIT.
+
+          ── SREM_Requestor ────────────────────────────────────────────────────
+          Naming convention: Events_SREM_Requestor  (fixed name, not numbered)
+          Singleton: exactly ONE per station. CANoe rejects a second instance.
+          Carries the identity and role of the requesting station.
+
+          Sub-attributes (all use datatype="I" interpolation="const"):
+            StationId       — OPTIONAL. Integer station ID of the requesting vehicle.
+            Role            — OPTIONAL. Enum (SREMRole) representing the vehicle role:
+                              basicVehicle=0, publicTransport=1, specialTransport=2,
+                              dangerousGoods=3, roadWork=4, roadRescue=5, emergency=6,
+                              safetyCar=7, none_unknown=8, truck=9, motorcycle=10,
+                              roadSideSource=11, police=12, fire=13, ambulance=14,
+                              dot=15, transit=16, slowMoving=17, stopNgo=18,
+                              cyclist=19, pedestrian=20, nonMotorized=21, military=22.
+            SubRole         — OPTIONAL. Integer sub-role qualifier.
+            TransitSchedule — OPTIONAL. Integer transit schedule identifier.
+            TransitStatus   — OPTIONAL. Bitmask enum (TransitStatus):
+                              Loading=0x1, andADAuse=0x2, aBikeLoad=0x4,
+                              doorOpen=0x8, charging=0x10, atStopLine=0x20.
+
+          ── SREM_OCIT ─────────────────────────────────────────────────────────
+          Naming convention: Events_SREM_OCIT  (fixed name, not numbered)
+          Singleton: exactly ONE per station. CANoe rejects a second instance.
+          German OCIT public transport extension. Only relevant for public
+          transport vehicles communicating with OCIT-C infrastructure.
+          Requires SREM_Requestor to be present on the same station.
+
+          Sub-attributes (all use datatype="I" interpolation="const"):
+            ReportingPoint — REQUIRED. Integer OCIT reporting point identifier.
+            PriorityLevel  — OPTIONAL. Integer priority level.
+            Length         — OPTIONAL. Integer vehicle length (OCIT encoding).
+            Route          — OPTIONAL. Integer OCIT route number.
+            Line           — OPTIONAL. Integer OCIT line number.
+            Direction      — OPTIONAL. Integer OCIT direction.
+            Tour           — OPTIONAL. Integer OCIT tour number.
+            Version        — OPTIONAL. Integer OCIT version number.
+
+          ── SREM_RequestLane / SREM_RequestApproach / SREM_RequestConnection ──
+          Naming conventions:
+            Events_SREM_RequestLane&lt;N&gt;
+            Events_SREM_RequestApproach&lt;N&gt;
+            Events_SREM_RequestConnection&lt;N&gt;
+            where &lt;N&gt; is a 1-based counter (e.g. Events_SREM_RequestLane1).
+          Multiple request events are allowed per station. Different variants
+          (Lane / Approach / Connection) may be freely mixed on the same station.
+          Requires SREM_Requestor to be present on the same station.
+
+          The three variants differ only in which inbound field is used to
+          identify how the vehicle approaches the intersection:
+            SREM_RequestLane       — inbound identified by lane ID
+            SREM_RequestApproach   — inbound identified by approach ID
+            SREM_RequestConnection — inbound identified by connection ID
+
+          Mandatory sub-attributes (all use datatype="I" interpolation="const"):
+            Region         — REQUIRED. Integer region code of the target intersection.
+            Id             — REQUIRED. Integer intersection ID within the region.
+            RequestId      — REQUIRED. Integer request ID (1–255), unique per station.
+            RequestType    — REQUIRED. Enum (RequestType):
+                             priorityRequestTypeReserved=0, priorityRequest=1,
+                             priorityRequestUpdate=2, priorityCancellation=3.
+            inBoundLane       — REQUIRED for SREM_RequestLane only.
+                             Lane ID used to approach the intersection.
+            inBoundApproach   — REQUIRED for SREM_RequestApproach only.
+                             Approach ID used to approach the intersection.
+            inBoundConnection — REQUIRED for SREM_RequestConnection only.
+                             Connection ID used to approach the intersection.
+
+          Optional sub-attributes (all use datatype="I" interpolation="const"):
+            outBoundLane       — OPTIONAL. Lane ID used to exit the intersection.
+            outBoundApproach   — OPTIONAL. Approach ID used to exit the intersection.
+            outBoundConnection — OPTIONAL. Connection ID used to exit the intersection.
+
+        ── Common attribute properties ───────────────────────────────────────
+        name         : identifier, case-sensitive, must match the CANoe model exactly.
+        defaultvalue : ALWAYS "0".
+        trigger      : ALWAYS "True". Must not be omitted or set to False.
+        datatype     : "I" (integer) for event attributes; omit for Speed.
+        interpolation: "const" for event attributes and sub-attributes;
+                       omit for linear interpolation (Speed).
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="eventKey"  type="EventKeyType"  minOccurs="0" maxOccurs="1"/>
+      <xs:element name="keypoints" type="KeypointsType" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="attribute" type="AttributeType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name"          type="xs:string"         use="required"/>
+    <xs:attribute name="defaultvalue"  type="LocaleDecimalType" use="required" fixed="0"/>
+    <xs:attribute name="trigger"       type="BooleanType"       use="required"/>
+    <xs:attribute name="datatype"      type="xs:string"/>
+    <xs:attribute name="interpolation" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:simpleType name="StationaryAttributeNameType">
+    <xs:annotation>
+      <xs:documentation>
+        Attribute names for stationary stations.
+        The exact name "Speed" is not allowed for stationary stations.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="([^S].*|S([^p].*|$)|Sp([^e].*|$)|Spe([^e].*|$)|Spee([^d].*|$)|Speed.+)"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="StationaryAttributeType">
+    <xs:annotation>
+      <xs:documentation>
+        Stationary-station attribute with the same structure as AttributeType,
+        but with name="Speed" forbidden.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="eventKey"  type="EventKeyType"       minOccurs="0" maxOccurs="1"/>
+      <xs:element name="keypoints" type="KeypointsType"      minOccurs="1" maxOccurs="1"/>
+      <xs:element name="attribute" type="StationaryAttributeType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name"          type="StationaryAttributeNameType" use="required"/>
+    <xs:attribute name="defaultvalue"  type="LocaleDecimalType"           use="required" fixed="0"/>
+    <xs:attribute name="trigger"       type="BooleanType"                 use="required"/>
+    <xs:attribute name="datatype"      type="xs:string"/>
+    <xs:attribute name="interpolation" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="StationType">
+    <xs:annotation>
+      <xs:documentation>
+        A simulated participant (vehicle, RSU, etc.) placed on a route.
+
+        name           : unique name within the scenario (used for logging/identification).
+        offset         : start position in METERS measured along the route from its
+                         first point. 0 = route start.
+        color          : display color as a packed RGB integer (0xRRGGBB decimal).
+                         Examples: 16711680 = red (0xFF0000), 36095 = blue (0x008CFF).
+        trackingid     : positive integer, unique across ALL routes in the scenario.
+                         Used to correlate station with V2X messages.
+        length/width/height : physical dimensions in meters. Set to 0 for point-like
+                         objects such as RSUs.
+        stationtype    : classification sent in CAM/DENM messages.
+        hostvehicle    : "True" if this station represents the CANoe host (DUT).
+                       Note: all scenarios shipped with CANoe use "False" on every
+                       station; scenario-guide.md recommends the same.
+        reverseDirection: "True" to traverse the route in reverse (end → start).
+
+        Route length rule: if a routed station has an attribute named "Speed",
+                 the route must be long enough so the station remains on
+                 the route for the whole scenario duration (simtimemax).
+                 This is a semantic constraint evaluated by tooling.
+
+        sensors        : optional sensor container.
+                       Scenario semantic rule: sensors are only allowed on the
+                       station with hostvehicle="True".
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="attribute" type="AttributeType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="sensors" type="SensorsType" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+    <xs:attribute name="name"             type="xs:string"          use="required"/>
+    <xs:attribute name="offset"           type="xs:integer"         use="required"/>
+    <xs:attribute name="color"            type="xs:integer"         use="required"/>
+    <xs:attribute name="trackingid"       type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="length"           type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="width"            type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="height"           type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="stationtype"      type="StationTypeEnum"    use="required"/>
+    <xs:attribute name="hostvehicle"      type="BooleanType"        use="required"/>
+    <xs:attribute name="reverseDirection" type="BooleanType"        use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="StationaryStationType">
+    <xs:annotation>
+      <xs:documentation>
+        A stationary participant that is not assigned to a route.
+
+        name           : unique name within the scenario.
+        color          : display color as a packed RGB integer (0xRRGGBB decimal).
+        trackingid     : positive integer, unique across ALL stations in the scenario.
+        length/width/height : physical dimensions in meters.
+        stationtype    : classification sent in CAM/DENM messages.
+        hostvehicle    : "True" if this station represents the CANoe host (DUT).
+        posX/posY      : fixed position. If coordinatesystem="geodetic":
+                         posX = longitude, posY = latitude (decimal degrees, comma
+                         as decimal separator). If "cartesian": scenario-local x/y.
+        heading        : heading angle in degrees.
+
+        Uses station-like child elements:
+          - attribute (time-varying/event attributes)
+          - sensors
+        Constraint: attribute name "Speed" is forbidden on stationary stations.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="attribute" type="StationaryAttributeType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="sensors" type="SensorsType" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+    <xs:attribute name="name"        type="xs:string"          use="required"/>
+    <xs:attribute name="color"       type="xs:integer"         use="required"/>
+    <xs:attribute name="trackingid"  type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="length"      type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="width"       type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="height"      type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="stationtype" type="StationTypeEnum"    use="required"/>
+    <xs:attribute name="hostvehicle" type="BooleanType"        use="required"/>
+    <xs:attribute name="posX"        type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="posY"        type="LocaleDecimalType"  use="required"/>
+    <xs:attribute name="heading"     type="LocaleDecimalType"  use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="StationaryStationsType">
+    <xs:sequence>
+      <xs:element name="station" type="StationaryStationType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="RouteType">
+    <xs:annotation>
+      <xs:documentation>
+        A polyline path along which stations travel.
+        Multiple routes may coexist in one scenario, and routes are optional
+        when a scenario uses only stationary stations.
+
+        name  : unique route identifier within the scenario.
+        color : display color as a packed RGB integer (0xRRGGBB decimal).
+        width : line width in the map view. DEFAULT 3 — can be changed if user prompts so.
+
+        Points define the route geometry as an ordered list of coordinates.
+        For coordinatesystem="geodetic": x = longitude, y = latitude (WGS-84).
+        For coordinatesystem="cartesian": x/y are Cartesian coordinates.
+        Straight-line interpolation between consecutive points is used; add
+        more points for curved roads.
+        Minimum 2 points required; spacing should reflect real road geometry.
+        Reference Points (refpoints) are optional markers along the route used for:
+          — Defining collision points where routes intersect.
+          — Mapping routes by aligning vehicles to known reference locations.
+          — Synchronizing vehicle behavior (e.g., adjusting speed so vehicles meet at 
+            a specific point).
+
+        Route-length semantic rule:
+          For each station on this route that defines attribute name="Speed",
+          route geometry length must cover travel for the full scenario time
+          window (0..simtimemax) starting from station offset.
+          XSD 1.0 does not evaluate this formula; external validation must.
+
+        Each refpoint has:
+          name  : unique identifier for the reference point.
+          offset: position in METERS measured along the route from its first point.
+          color : display color as a packed RGB integer (0xRRGGBB decimal).
+          id    : positive integer identifier for the reference point.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="points">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="point" type="PointType" minOccurs="1" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="stations">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="station" type="StationType" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element name="refpoints" minOccurs="0" maxOccurs="1">
+                  <xs:complexType>
+                    <xs:sequence>
+                      <xs:element name="refpoint" minOccurs="0" maxOccurs="unbounded">
+                        <xs:complexType>
+                          <xs:attribute name="name"  type="xs:string"          use="required"/>
+                          <xs:attribute name="offset" type="xs:integer"         use="required"/>
+                          <xs:attribute name="color" type="xs:integer"         use="required"/>
+                          <xs:attribute name="id"    type="xs:integer"         use="required"/>
+                        </xs:complexType>
+                      </xs:element>
+                    </xs:sequence>
+                  </xs:complexType>
+                </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="name"  type="xs:string"  use="required"/>
+    <xs:attribute name="color" type="xs:integer" use="required"/>
+    <xs:attribute name="width" type="xs:integer" use="required"/>
+  </xs:complexType>
+
+  <xs:element name="scenario">
+    <xs:annotation>
+      <xs:documentation>
+        Root element of a CANoe Car2x scenario file (.scn).
+        A scenario may contain routed stations, stationary stations, or both.
+
+        All header attributes are FIXED and must not be changed except
+        simtimemax and coordinatesystem:
+          name             = "my scenario"  (display name in CANoe)
+          simtime          = 0              (simulation start time, always 0)
+          simtimemax       = &lt;variable&gt; (total scenario duration in whole seconds;
+                             set to ceil of the last keypoint time across all stations)
+          coordinatesystem = "geodetic" or "cartesian"
+          version          = "1.1"          (file format version)
+          timelinezoom     = 1              (UI zoom level in the timeline editor)
+          hscrolloffset    = 0              (UI horizontal scroll position)
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="routes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="route" type="RouteType" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="stationaryStations" type="StationaryStationsType" minOccurs="0" maxOccurs="1"/>
+        <!-- tapes is always present but currently empty -->
+        <xs:element name="tapes">
+          <xs:complexType>
+            <xs:sequence/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+
+      <xs:attribute name="name"             type="xs:string"             use="required" fixed="my scenario"/>
+      <xs:attribute name="simtime"          type="xs:integer"            use="required" fixed="0"/>
+      <!-- simtimemax varies per scenario -->
+      <xs:attribute name="simtimemax"       type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="coordinatesystem" type="CoordinateSystemType"  use="required"/>
+      <xs:attribute name="version"          type="xs:string"             use="required" fixed="1.1"/>
+      <xs:attribute name="timelinezoom"     type="xs:integer"            use="required" fixed="1"/>
+      <xs:attribute name="hscrolloffset"    type="xs:integer"            use="required" fixed="0"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

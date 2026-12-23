@@ -1,0 +1,26 @@
+{
+  "vt-system-hardware-application-board": {
+    "name": "vt-system-hardware-application-board",
+    "description": "Design and configure custom application boards for the Vector VT7900/VT7900A extension module: PCB constraints, connector pinout rules, supported SPI/I2C/parallel ICs, board configuration (.bc/.bcs) with the VT System Application Board Configurator, EEPROM, CANoe integration, and VT7900A User FPGA modes. Use when someone builds their own VT System module on a VT7900 or configures a VT78xx board."
+  },
+  "vt-system-hardware-configuration": {
+    "name": "vt-system-hardware-configuration",
+    "description": "Set up and maintain the Vector VT System configuration of a CANoe configuration: network adapter, modules and channels, activated measurement values with cycle/integration times, start values, constraints, offline mode, distributed mode on VT6000/RT server, and the .vtcfg YAML file. Use when adding or renaming VT modules/channels, editing a .vtcfg, matching the configuration to connected hardware, or preparing a VT System setup for CANoe Server Edition/CI."
+  },
+  "vt-system-hardware-module-reference": {
+    "name": "vt-system-hardware-module-reference",
+    "description": "Reference for the Vector VT System hardware modules (VT1004/VT1104, VT2004, VT2516, VT2710, VT2808, VT2812, VT2816, VT2820, VT2828, VT2832, VT2848, VT5201, VT5838, VT6000/VT6xxx, VT6104/VT6204/VT6306, VT7001/VT7101, VT7900, VT8006/VT8012): what each module does, its channels, its VTS:: system variables with ranges, and its hardware limits and pitfalls. Use when choosing a module for a HIL test task, looking up a system variable or value range, or checking whether a module supports a feature."
+  },
+  "vt-system-hardware-programming": {
+    "name": "vt-system-hardware-programming",
+    "description": "Write CAPL and .NET (C#) code and CANoe test cases that control the Vector VT System: VTS:: system variables, vts* functions and sysvar methods (SetStimulationMode, SetCurveType, SetLoadMode, SetInterconnectionMode, LoadWFVoltage, SetWFParams, ...), waveforms and bitstreams, fault injection with relays, power supply control, measurement waits and state restore. Use when generating or reviewing code that stimulates, measures, or switches relays on VT modules."
+  },
+  "vt-system-hardware-troubleshooting": {
+    "name": "vt-system-hardware-troubleshooting",
+    "description": "Diagnose and fix Vector VT System problems: modules not found, wrong network adapter, Write window notifications 52-xxxx, measurement aborts, implausible measurement values (grounding), performance/transfer-cycle overload, User FPGA not recognized, firmware mismatch. Also covers firmware updates (VTSFirmwareUpdater) and calibration/self-test (VTSystemCalibrationManager). Use when the VT System misbehaves or needs maintenance."
+  },
+  "vt-system-hardware-user-fpga": {
+    "name": "vt-system-hardware-user-fpga",
+    "description": "Develop, compile and download User FPGA projects for Vector VT System modules (VT1004A, VT1104, VT2004A, VT2516A, VT2710, VT2808, VT2812, VT2816, VT2848, VT5838, VT7900A) with the VT System FPGA Manager MCP server. Use when creating an FPGA project, defining the system variables between CANoe and the FPGA, writing or fixing the user VHDL, compiling with Intel Quartus, or testing/persisting an FPGA image on a module."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "canoe-dds-modeling": {
+    "name": "canoe-dds-modeling",
+    "description": "Use when modeling DDS communication in CANoe with vCDL and the RTI Connext DDS binding (import module \"DDS\") — topics, domain participants, publishers and subscribers, data readers and writers, QoS as vCDL attributes or RTI QoS XML profiles, keys and IDL-to-vCDL type mapping, simulated-network vs real-NIC setup, the binding's consumed methods, DDS monitoring events — or when a CANoe DDS participant sends or receives nothing, reports incompatible QoS, or the vCDL import rejects a DDS attribute. Use with canoe-vcdl-coding for general vCDL syntax."
+  }
+}

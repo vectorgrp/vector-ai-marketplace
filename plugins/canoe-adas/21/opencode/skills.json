@@ -1,0 +1,10 @@
+{
+  "scenario-creation": {
+    "name": "scenario-creation",
+    "description": "Describes how to create ADAS scenarios (.scn) readable and executable by the CANoe Scenario Editor. \nCreation can be based on Bus Logfiles (CAN, SOME-IP), Video Files, Prompts, or existing .scn Files (scenario variation)\n"
+  },
+  "scenario-variation": {
+    "name": "scenario-variation",
+    "description": "Describes how to variate ADAS scenarios (.scn) readable and executable by the CANoe Scenario Editor. \nCreation/Variation is based on existing .scn files (must be provided) and user input\n"
+  }
+}

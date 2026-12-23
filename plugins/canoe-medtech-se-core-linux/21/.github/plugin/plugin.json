@@ -1,0 +1,12 @@
+{
+  "name": "canoe-medtech-se-21-core-linux",
+  "description": "Linux version of canoe-medtech-se-21-core. Plugin to connect with the CANoe MedTech Server Edition MCP server and various skills for working with it.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  },
+  "dependencies": [
+    "vector-ai-knowledge"
+  ]
+}

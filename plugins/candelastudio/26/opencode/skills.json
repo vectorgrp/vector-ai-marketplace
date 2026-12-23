@@ -1,0 +1,22 @@
+{
+  "candela-author": {
+    "name": "candela-author",
+    "description": "Diagnostic authoring in a CANdela document (.cdd) through the CANdelaStudio MCP server - look up, add or change DIDs, routines, IO controls, data types and conversions, DTCs, events and fault memory, variants, sessions, qualifiers, attributes, revision entries. Also the default for any neutral CANdela question (\"what is a DID in CANdela?\"). Hand testing in CANoe or Indigo to candela-tester, AUTOSAR, DEXT or ARXML work to candela-autosar, SOVD resources to candela-sovd, and batch, nightly or command-line runs over many documents to candela-server-automation."
+  },
+  "candela-autosar": {
+    "name": "candela-autosar",
+    "description": "AUTOSAR view of a CANdela document (CDD) for the embedded developer. Use when the user asks about the DEXT (AUTOSAR Diagnostic Extract) export or import, SWC sync from ARXML or a SYS-EX, Dcm, Dem or FiM elements and ECUC parameters (DcmDspData, DiagnosticDataIdentifier, SwcServiceDependency, SHORT-NAME), the AUTOSAR Attributes that drive code generation, AUTOSAR version or platform (Classic, Adaptive). Writes Attribute values only; structural CDD changes go to candela-author, scheduled or pipeline runs to candela-server-automation, test-side questions to candela-tester, SOVD content to candela-sovd."
+  },
+  "candela-server-automation": {
+    "name": "candela-server-automation",
+    "description": "Scripts CANdelaStudio data flows for build servers with the Server Edition command line `candelastudio-se`. Use for pipelines, CI, Jenkins, nightly or batch jobs, headless runs, Docker or Linux agents, the same step for many ECUs or CDDs, migrating `CANdelaStudio.exe /e` or v23 scripts, Agent or Volume licences, operations and licence cost. Command lines only. A one-off edit, import or check of a single document at a desk belongs to candela-author (DEXT/ARXML content to candela-autosar, ODX or tester questions to candela-tester, SOVD content to candela-sovd)."
+  },
+  "candela-sovd": {
+    "name": "candela-sovd",
+    "description": "SOVD authoring in a CANdelaStudio document through the CANdelaStudio MCP server. Use when the request speaks SOVD or REST - resource, GET/PUT/POST/DELETE, JSON type, OpenAPI or capability description, SOVD instance, SOVD class template, SOVD data type, SOVD fault memory, \"Supports SOVD\", Classic Diagnostic Adapter, Vector SOVD template. UDS content (DIDs, routines, UDS data types, UDS fault memory) belongs to candela-author, read-only questions of a tester to candela-tester, DEXT and AUTOSAR attributes to candela-autosar, pipelines over many documents to candela-server-automation."
+  },
+  "candela-tester": {
+    "name": "candela-tester",
+    "description": "Answers a diagnostic tester's questions about a CANdela diagnostic description (CDD) through the CANdelaStudio MCP server, read only. Use when someone testing an ECU with CANoe, Indigo, CAPL, vTESTstudio or VDS asks about a DID, RID, routine or IO control by number, what the bytes of a response mean, a conversion, raw versus physical value, a DTC with its snapshot or freeze frame, CAN IDs and P2/S3 timings (communication parameters), which session or security level a service needs, an NRC, the names a test script needs, the variant, or what changed between two deliveries. Changing the description goes to candela-author, AUTOSAR/DEXT questions to candela-autosar, batch or CI runs to candela-server-automation."
+  }
+}

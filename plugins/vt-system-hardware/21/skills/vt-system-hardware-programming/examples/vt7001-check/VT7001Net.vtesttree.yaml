@@ -1,0 +1,11 @@
+version: 2.5.0
+
+test-tree:
+  - dotnet-test-case: LookupAndCollections
+    title: Lookup by name, generic lookup, collections
+  - dotnet-test-case: Exceptions
+    title: Exceptions for wrong names and not activated values
+  - dotnet-test-case: ValueObjects
+    title: IsAvailable, TransferCycle, IntegrationTime
+  - dotnet-test-case: InternalSupply
+    title: Internal supply 5 V on OUT1 (no load)

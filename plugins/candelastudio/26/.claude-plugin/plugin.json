@@ -1,0 +1,9 @@
+{
+  "name": "candelastudio-26",
+  "description": "Plugin to connect with the CANdelaStudio MCP Server.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Vector Informatik GmbH"
+  }
+}

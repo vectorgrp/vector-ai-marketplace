@@ -1,0 +1,10 @@
+{
+  "name": "opencode-canoe-21-car2x",
+  "version": "1.0.0",
+  "description": "Agent and skills for working with CANoe.Car2x: V2X scenario creation and variation, video vs. SPAT analysis.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.js"
+  }
+}

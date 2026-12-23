@@ -1,0 +1,116 @@
+/*@!Encoding:65001*/
+
+variables
+{
+  const double kVolt = 5.0;
+}
+
+export PrepareVT7001()
+{
+  // known state: supply off, outputs inactive
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeInactive;
+  @sysvar::VTS::Clamp15::Active = eVTSOutputModeInactive;
+}
+
+export RestoreVT7001()
+{
+  @sysvar::VTS::Power_SupInt::RefVoltage = 0;
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeInactive;
+  @sysvar::VTS::Clamp15::Active = eVTSOutputModeInactive;
+  sysvar::VTS::Power_SupInt.SetRefVoltageMode(eVTSRefVoltageModeInactive);
+  sysvar::VTS::Clamp30::AvgVoltage.SetTransferCycle(0.1);
+  sysvar::VTS::Clamp30::AvgCurrent.SetTransferCycle(0.1);
+  sysvar::VTS::Clamp30.WaitForStateRestore(eVTSStateDefault);
+  sysvar::VTS::Clamp15.WaitForStateRestore(eVTSStateDefault);
+  sysvar::VTS::Power_SupInt.WaitForStateRestore(eVTSStateDefault);
+}
+
+export testcase Identity()
+{
+  char name[32];
+  char fw[32];
+  sysGetVariableString(sysvar::VTS::Power::HwInfos::DeviceType::Name, name, elCount(name));
+  sysGetVariableString(sysvar::VTS::Power::HwInfos::FirmwareVersionString, fw, elCount(fw));
+  testStep("Identity", "device=%s serial=%d firmware=%s", name, @sysvar::VTS::Power::HwInfos::SerialNumber, fw);
+  if (strncmp(name, "VT7001", 6) == 0) testStepPass("Identity", "VT7001 family found");
+  else testStepFail("Identity", "unexpected device %s", name);
+  if (@sysvar::VTS::Power::IsOffline == 0) testStepPass("IsOffline", "module is online");
+  else testStepFail("IsOffline", "module is offline");
+}
+
+export testcase InternalSupplyOut1()
+{
+  long ret;
+  ret = sysvar::VTS::Power.SetInterconnectionMode(eVTSInterconnectionModeSupInt);
+  testStep("SetInterconnectionMode", "return %d", ret);
+  if (ret != 0) testStepFail("SetInterconnectionMode", "return %d", ret);
+
+  ret = sysvar::VTS::Power_SupInt.SetRefVoltageMode(eVTSRefVoltageModeConstant);
+  testStep("SetRefVoltageMode", "return %d", ret);
+  if (ret != 0) testStepFail("SetRefVoltageMode", "return %d", ret);
+
+  @sysvar::VTS::Power_SupInt::RefVoltage = kVolt;
+  testWaitForTimeout(500);
+  testStep("SupIntVoltage", "ActVoltage of supply (not activated -> expected 0): n/a");
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeActive;
+
+  if (testWaitForSignalInRange(sysvar::VTS::Clamp30::AvgVoltage, kVolt - 0.5, kVolt + 0.5, 3000) == 1)
+    testStepPass("Clamp30", "AvgVoltage %.3f V, AvgCurrent %.4f A", @sysvar::VTS::Clamp30::AvgVoltage, @sysvar::VTS::Clamp30::AvgCurrent);
+  else
+    testStepFail("Clamp30", "AvgVoltage %.3f V did not reach %.1f V", @sysvar::VTS::Clamp30::AvgVoltage, kVolt);
+
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeInactive;
+  if (testWaitForSignalOutsideRange(sysvar::VTS::Clamp30::AvgVoltage, kVolt - 0.5, kVolt + 0.5, 3000) == 1)
+    testStepPass("Clamp30 off", "AvgVoltage %.3f V", @sysvar::VTS::Clamp30::AvgVoltage);
+  else
+    testStepFail("Clamp30 off", "AvgVoltage still %.3f V", @sysvar::VTS::Clamp30::AvgVoltage);
+}
+
+export testcase ActiveSwitchLatency()
+{
+  qword t0, t1;
+  long ret;
+  sysvar::VTS::Power.SetInterconnectionMode(eVTSInterconnectionModeSupInt);
+  sysvar::VTS::Power_SupInt.SetRefVoltageMode(eVTSRefVoltageModeConstant);
+  @sysvar::VTS::Power_SupInt::RefVoltage = kVolt;
+  testWaitForTimeout(500);
+
+  ret = sysvar::VTS::Clamp30::AvgVoltage.SetTransferCycle(0.001);
+  testStep("SetTransferCycle", "return %d", ret);
+  ret = sysvar::VTS::Clamp30::AvgVoltage.SetIntegrationTime(0.001);
+  testStep("SetIntegrationTime", "return %d", ret);
+  testWaitForTimeout(200);
+
+  t0 = timeNowNS();
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeActive;
+  if (testWaitForSignalInRange(sysvar::VTS::Clamp30::AvgVoltage, kVolt - 0.5, kVolt + 0.5, 1000) == 1)
+  {
+    t1 = timeNowNS();
+    testStepPass("Latency", "Active 0 -> 1 until %.1f V: %d ms (documented: at most 25 ms plus integration/transfer)", kVolt, (long)((t1 - t0) / 1000000));
+  }
+  else
+    testStepFail("Latency", "voltage did not appear");
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeInactive;
+}
+
+export testcase ShortCircuitWithoutSupply()
+{
+  // supply is at 0 V, so a short circuit state cannot short a supply
+  @sysvar::VTS::Power_SupInt::RefVoltage = 0;
+  testWaitForTimeout(300);
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeShortCircuit;
+  testWaitForTimeout(500);
+  testStep("Short", "Active written = %d, AvgVoltage %.3f V, AvgCurrent %.4f A", @sysvar::VTS::Clamp30::Active, @sysvar::VTS::Clamp30::AvgVoltage, @sysvar::VTS::Clamp30::AvgCurrent);
+  @sysvar::VTS::Clamp30::Active = eVTSOutputModeInactive;
+  testWaitForTimeout(500);
+}
+
+export testcase WriteReadBack()
+{
+  @sysvar::VTS::Clamp15::AuxActive = 1;
+  testWaitForTimeout(300);
+  testStep("AuxActive", "write 1, read back %d (skill: last written value)", @sysvar::VTS::Clamp15::AuxActive);
+  @sysvar::VTS::Clamp15::AuxActive = 0;
+  testWaitForTimeout(300);
+  testStep("AuxActive", "write 0, read back %d", @sysvar::VTS::Clamp15::AuxActive);
+}

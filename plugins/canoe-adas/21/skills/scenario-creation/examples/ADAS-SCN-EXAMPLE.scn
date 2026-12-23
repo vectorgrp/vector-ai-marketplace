@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenario name="my scenario" simtime="0" simtimemax="10" coordinatesystem="cartesian" version="1.1" timelinezoom="1" hscrolloffset="0">
+  <routes>
+
+    <!-- Route 1: oncoming emergency vehicle travelling south along X=-1 -->
+    <route name="Route1" color="16711680" width="3">
+      <points>
+        <point x="-1,0" y="100,0"/>
+        <point x="-1,0" y="0,0"/>
+      </points>
+      <stations>
+        <station name="EmergencyVehicle" offset="0" color="16711680" trackingid="1"
+                 length="4" width="2" height="1,5"
+                 stationtype="SpecialVehicle" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="True" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0" value="80"/>
+            </keypoints>
+          </attribute>
+        </station>
+      </stations>
+    </route>
+
+    <!-- Route 2: ego lane — BrakingVehicle ahead of EgoVehicle, both travelling north -->
+    <route name="Route2" color="7504122" width="3">
+      <points>
+        <point x="2,0" y="-76,0"/>
+        <point x="2,0" y="100,0"/>
+      </points>
+      <stations>
+
+        <!-- Leading vehicle: constant speed then full stop -->
+        <station name="BrakingVehicle" offset="11" color="3329330" trackingid="2"
+                 length="4" width="2" height="1,5"
+                 stationtype="PassengerCar" hostvehicle="False" reverseDirection="False">
+          <attribute name="Speed" trigger="True" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0"    value="48" comment="constant 48 km/h"/>
+              <keypoint time="3,37" value="48"/>
+              <keypoint time="5,49" value="0"  comment="full stop"/>
+            </keypoints>
+          </attribute>
+        </station>
+
+        <!-- Ego vehicle (host): constant speed then brakes; carries front radar sensor -->
+        <station name="EgoVehicle" offset="1" color="7504122" trackingid="3"
+                 length="4" width="2" height="1,5"
+                 stationtype="PassengerCar" hostvehicle="True" reverseDirection="False">
+          <attribute name="Speed" trigger="True" defaultvalue="0">
+            <keypoints>
+              <keypoint time="0"    value="50" comment="constant 50 km/h"/>
+              <keypoint time="3,77" value="50"/>
+              <keypoint time="5,51" value="0"  comment="full stop"/>
+            </keypoints>
+          </attribute>
+          <sensors>
+            <!-- Front-mounted radar: 20° cone, 60 m range, detects all object types + lanes -->
+            <sensor name="FrontRadar" color="8036607" sensorId="1"
+                    posX="2" posY="0" posZ="0"
+                    apertureAngle="20" rotationAngle="0"
+                    range="60" detectionType="7"/>
+          </sensors>
+        </station>
+
+      </stations>
+    </route>
+
+  </routes>
+  <tapes/>
+</scenario>

@@ -1,0 +1,64 @@
+version 2.0;
+
+
+
+// Simplified climate simulation model aligned with example.dbc.
+namespace ClimateSimulation
+{
+  [Raw2Phys=0.1*x, RawType=int32, Unit="°C"]
+  typedef Temperature = double;
+  
+  typedef Speed = int32;
+
+  struct FanCalculationResult
+  {
+    Speed fanSpeed;
+    bool fanActive;
+  }
+
+  enum FanMode : int32
+  {
+    OFF = 0,
+    ON = 1,
+    AUTO = 2
+  }
+
+  namespace FanController
+  {
+    [Binding="Abstract"]
+    interface IFanControl
+    {
+      provided data FanMode fanMode;
+      provided field Temperature targetTemperature { get; set; } = 0;
+      provided data Speed fanSpeed;
+      provided data bool fanActive;
+
+      // External method: tries to apply requested fan mode, returns success status, the requestedMode may be modified if the request cannot be honored.
+      provided method bool try_set_fan_mode(inout FanMode requestedMode);
+
+      // Internal method: calculates fan status from current control inputs.
+      internal method FanCalculationResult calculate_fan_speed(Temperature averageTemperature, FanMode mode, Temperature targetTemperature);
+    }
+
+    IFanControl fanControlProvidedDO;
+    reverse<IFanControl> fanControlConsumedDO;
+  }
+
+  namespace TemperatureSensor
+  {
+    [Binding="Abstract"]
+    interface ITemperatureSensor
+    {
+      provided data Temperature measurement;
+    }
+
+    ITemperatureSensor temperatureSensorProvidedDO;
+    reverse<ITemperatureSensor> temperatureSensorConsumedDO;
+  }
+
+  namespace HMI
+  {
+    // HMI consumes the fan control interface.
+    reverse<FanController::IFanControl> fanControlDO;
+  }
+}
